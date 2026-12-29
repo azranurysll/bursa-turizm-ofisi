@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bursa Turizm Ofisi - Akıllı Gezi Rotası Asistanı</title>
-    <!-- Ücretsiz & API anahtarsız Leaflet harita kütüphanesi -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="style.css">
     <style>
-        .filtre-grup input[type="number"] {
+        .filtre-grup input[type="number"],
+        .filtre-grup input[type="text"] {
             width: 100%;
             padding: 11px 12px;
             border: 1px solid #cbd5e1;
@@ -17,10 +17,32 @@
             background: #ffffff;
             color: #1e293b;
         }
-        .filtre-grup input[type="number"]:focus {
+        .filtre-grup input:focus {
             outline: none;
             border-color: #146c43;
             box-shadow: 0 0 0 3px rgba(20, 108, 67, 0.14);
+        }
+        .konum-satir {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .konum-satir select {
+            flex: 1;
+        }
+        .gps-btn {
+            padding: 10px 11px;
+            border: 1px solid #146c43;
+            background: #f0f9f4;
+            color: #0b4628;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .gps-btn:hover {
+            background: #dcfce7;
         }
     </style>
 </head>
@@ -44,20 +66,18 @@
 </header>
 
 <section class="hero">
-    <!-- Arka plan görselleri -->
     <div class="hero-bg-slider">
         <div class="slide" style="background-image: url('ulucami.jpg');"></div>
         <div class="slide" style="background-image: url('kozahan.jpg');"></div>
         <div class="slide" style="background-image: url('cumalikizik.jpg');"></div>
         <div class="slide" style="background-image: url('yesilturbe.jpg');"></div>
     </div>
-    <!-- Yeşil saydam perde -->
     <div class="hero-overlay"></div>
 
     <div class="hero-icerik">
         <span class="hero-rozet" id="hero-rozet">Yeşil Bursa · Kişisel Rehber</span>
         <h2 id="hero-baslik">Bursa'da vaktini en güzel rotayla değerlendir</h2>
-        <p id="hero-aciklama">Süreni, bütçeni, ilgi alanını, ulaşımını ve başlangıç saatini seç; açılış saatlerine ve mesafeye göre sana özel rota oluşturalım.</p>
+        <p id="hero-aciklama">Süreni, bütçeni, başlangıç ve bitiş noktanı seç; açılış saatlerine ve mesafeye göre sana özel rota oluşturalım.</p>
     </div>
 </section>
 
@@ -70,6 +90,22 @@
         </div>
 
         <div class="filtre-izgara">
+            <div class="filtre-grup">
+                <label for="baslangic-noktasi" id="lbl-baslangic">Başlangıç Noktası</label>
+                <div class="konum-satir">
+                    <select id="baslangic-noktasi"></select>
+                    <button type="button" class="gps-btn" id="btn-gps-bas" title="Konumumu Başlangıç Yap">📍 GPS</button>
+                </div>
+            </div>
+
+            <div class="filtre-grup">
+                <label for="bitis-noktasi" id="lbl-bitis">Bitiş Noktası</label>
+                <div class="konum-satir">
+                    <select id="bitis-noktasi"></select>
+                    <button type="button" class="gps-btn" id="btn-gps-bit" title="Konumumu Bitiş Yap">📍 GPS</button>
+                </div>
+            </div>
+
             <div class="filtre-grup">
                 <label for="sure" id="lbl-sure">Süre</label>
                 <select id="sure">
@@ -88,9 +124,11 @@
             <div class="filtre-grup">
                 <label for="butce" id="lbl-butce">Bütçe</label>
                 <select id="butce">
-                    <option value="ucretsiz" id="opt-butce-1">Sadece Ücretsiz</option>
-                    <option value="orta" id="opt-butce-2" selected>Orta (0–500 TL)</option>
-                    <option value="serbest" id="opt-butce-3">Fark Etmez</option>
+                    <option value="ucretsiz">Sadece Ücretsiz (0 TL)</option>
+                    <option value="az">Az (500–1000 TL)</option>
+                    <option value="orta" selected>Orta (2000–3000 TL)</option>
+                    <option value="yuksek">Yüksek (3000+ TL)</option>
+                    <option value="serbest">Sınırsız (Fark Etmez)</option>
                 </select>
             </div>
 
@@ -123,10 +161,8 @@
         <button type="button" class="ana-btn" id="btn-rota">Rota Öner</button>
     </section>
 
-    <!-- 2. Yan Yana: Sol (%72) Önerilen Rota + Sağ (%28) Kompakt KPI Özeti -->
+    <!-- 2. Yan Yana: Sol Önerilen Rota + Sağ KPI Özeti -->
     <div class="rota-kpi-izgara">
-
-        <!-- Sol: Önerilen Rota Kartları -->
         <section class="panel" id="rota-bolumu">
             <div class="panel-ust">
                 <h2 id="rota-baslik">Önerilen Bursa Rotası</h2>
@@ -135,77 +171,9 @@
                     <button type="button" class="ikincil-btn whatsapp-btn" id="btn-paylas">Paylaş</button>
                 </div>
             </div>
-
-            <div class="rota-listesi" id="rota-listesi">
-                <article class="rota-kart">
-                    <div class="rota-sira">1</div>
-                    <div class="rota-detay">
-                        <div class="rota-kart-ust">
-                            <h3>Ulu Cami</h3>
-                            <span class="durum-rozet acik">Açık</span>
-                        </div>
-                        <p class="etiketler">
-                            <span class="etiket ucretsiz">Ücretsiz</span>
-                            <span class="etiket">45 dk</span>
-                            <span class="etiket">08:00–20:00</span>
-                            <span class="etiket">Yürüme</span>
-                        </p>
-                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Ulu+Cami+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
-                    </div>
-                </article>
-
-                <article class="rota-kart">
-                    <div class="rota-sira">2</div>
-                    <div class="rota-detay">
-                        <div class="rota-kart-ust">
-                            <h3>Koza Han</h3>
-                            <span class="durum-rozet acik">Açık</span>
-                        </div>
-                        <p class="etiketler">
-                            <span class="etiket ucretsiz">Ücretsiz</span>
-                            <span class="etiket">30 dk</span>
-                            <span class="etiket">Çarşı saatleri</span>
-                            <span class="etiket">Yürüme</span>
-                        </p>
-                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Koza+Han+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
-                    </div>
-                </article>
-
-                <article class="rota-kart">
-                    <div class="rota-sira">3</div>
-                    <div class="rota-detay">
-                        <div class="rota-kart-ust">
-                            <h3>Cumalıkızık</h3>
-                            <span class="durum-rozet acik">Açık</span>
-                        </div>
-                        <p class="etiketler">
-                            <span class="etiket ucretsiz">Ücretsiz</span>
-                            <span class="etiket">Yarım gün</span>
-                            <span class="etiket">Otobüsle 40 dk</span>
-                        </p>
-                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Cumalikizik+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
-                    </div>
-                </article>
-
-                <article class="rota-kart">
-                    <div class="rota-sira">4</div>
-                    <div class="rota-detay">
-                        <div class="rota-kart-ust">
-                            <h3>Uludağ Teleferik</h3>
-                            <span class="durum-rozet acik">Açık</span>
-                        </div>
-                        <p class="etiketler">
-                            <span class="etiket ucretli">350 TL</span>
-                            <span class="etiket">2–3 saat</span>
-                            <span class="etiket">Toplu taşıma</span>
-                        </p>
-                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Bursa+Teleferik" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
-                    </div>
-                </article>
-            </div>
+            <div class="rota-listesi" id="rota-listesi"></div>
         </section>
 
-        <!-- Sağ: Kompakt KPI Özeti -->
         <aside class="kpi-yan-panel" aria-label="Rota Özeti">
             <h3 class="kpi-yan-baslik">Rota Özeti</h3>
             <div class="kpi-serit">
@@ -219,22 +187,21 @@
                 </div>
                 <div class="kpi-kart">
                     <span class="kpi-etiket" id="kpi-lbl-butce">Tahmini Bütçe</span>
-                    <strong class="kpi-deger" id="kpi-butce">350 TL</strong>
+                    <strong class="kpi-deger" id="kpi-butce">0 ₺</strong>
                 </div>
                 <div class="kpi-kart">
                     <span class="kpi-etiket" id="kpi-lbl-ulasim">Ulaşım Tipi</span>
-                    <strong class="kpi-deger" id="kpi-ulasim">Yürüme + Otobüs</strong>
+                    <strong class="kpi-deger" id="kpi-ulasim">Kısa mesafe</strong>
                 </div>
             </div>
         </aside>
-
     </div>
 
     <!-- 3. Canlı Bursa Haritası -->
     <section class="panel">
         <div class="panel-ust">
             <h2 id="harita-baslik">Canlı Rota Haritası</h2>
-            <span class="panel-alt-not" id="harita-not">OpenStreetMap üzerinde rota noktaları</span>
+            <span class="panel-alt-not" id="harita-not">Numaralı pinlere veya üstteki duraklara tıklayarak detay görebilirsin</span>
         </div>
         <div id="harita" class="harita-alani" aria-label="Bursa Rota Haritası"></div>
     </section>
@@ -279,12 +246,9 @@
     <p id="footer-yazi">© 2026 Bursa Turizm Ofisi · Azranur Uysalol &amp; Elif Berra Öz</p>
 </footer>
 
-<!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<!-- Veri ve rota motoru -->
 <script src="data.js"></script>
 <script src="script.js"></script>
-<!-- Sadece sağ alttaki sohbet penceresini açıp kapatan minik kod -->
 <script>
     const chatbotPencere = document.getElementById("chatbot-pencere");
     const chatbotTetik = document.getElementById("chatbot-tetik");

@@ -107,8 +107,10 @@
       .filter((m) => {
         if (cikarilanIds.has(m.id)) return false;
         if (filtre.ilgi !== "hepsi" && m.kategori !== filtre.ilgi) return false;
-        if (filtre.butce === "ucretsiz" && m.ucretTl > 0) return false;
+       if (filtre.butce === "ucretsiz" && m.ucretTl > 0) return false;
+        if (filtre.butce === "az" && m.ucretTl > 150) return false;
         if (filtre.butce === "orta" && m.ucretTl > 350) return false;
+        if (filtre.butce === "yuksek" && m.ucretTl > 750) return false;
         return true;
       })
       .sort((a, b) => {

@@ -123,7 +123,30 @@
         <button type="button" class="ana-btn" id="btn-rota">Rota Öner</button>
     </section>
 
-    <!-- 2. Canlı Rota Özeti (KPI Şeridi) -->
+    <!-- 2. Sohbet Botu Alanı (Danışmana Sor - Rota Öner'in hemen altı) -->
+    <section class="panel sohbet-panel">
+        <h2 id="sohbet-baslik">Danışmana Sor</h2>
+
+        <div class="hizli-cipler" id="hizli-cipler">
+            <button type="button" class="cip-btn" data-soru-tr="Bir günüm var, ne yapayım?" data-soru-en="I have one day, what should I do?">1 günüm var</button>
+            <button type="button" class="cip-btn" data-soru-tr="Ücretsiz gezilecek yerler" data-soru-en="Free places to visit">Ücretsiz yerler</button>
+            <button type="button" class="cip-btn" data-soru-tr="Bursa'da nerede yemek yenir?" data-soru-en="Where should I eat in Bursa?">Yemek öner</button>
+            <button type="button" class="cip-btn" data-soru-tr="Doğa ve manzara rotası" data-soru-en="Nature and view route">Doğa rotası</button>
+        </div>
+
+        <div class="mesaj-alani" id="mesaj-alani">
+            <div class="mesaj bot" id="bot-hosgeldin">
+                Merhaba! Ben Bursa Turizm Ofisi'nin yapay zekâ destekli dijital asistanı Nazlı. Yukarıdan tercihlerini seçebilir veya alttaki hızlı butonlardan birine tıklayarak hemen rota isteyebilirsin.
+            </div>
+        </div>
+
+        <form class="mesaj-form" id="mesaj-form">
+            <input type="text" id="mesaj-girdi" placeholder="Örn: 3 saatim var, nereleri gezeyim?" autocomplete="off">
+            <button type="submit" id="btn-gonder">Gönder</button>
+        </form>
+    </section>
+
+    <!-- 3. Canlı Rota Özeti (KPI Şeridi - Önerilen Rotanın hemen üstü) -->
     <section class="kpi-serit" aria-label="Rota Özeti">
         <div class="kpi-kart">
             <span class="kpi-etiket" id="kpi-lbl-durak">Toplam Durak</span>
@@ -143,7 +166,86 @@
         </div>
     </section>
 
-    <!-- 3. Canlı Bursa Haritası (Leaflet.js - API Anahtarsız) -->
+    <!-- 4. Önerilen Rota Kartları -->
+    <section class="panel" id="rota-bolumu">
+        <div class="panel-ust">
+            <h2 id="rota-baslik">Önerilen Bursa Rotası</h2>
+            <div class="aksiyon-butonlar">
+                <button type="button" class="ikincil-btn" id="btn-kopyala">Kopyala</button>
+                <button type="button" class="ikincil-btn whatsapp-btn" id="btn-paylas">Paylaş</button>
+            </div>
+        </div>
+
+        <div class="rota-listesi" id="rota-listesi">
+            <article class="rota-kart">
+                <div class="rota-sira">1</div>
+                <div class="rota-detay">
+                    <div class="rota-kart-ust">
+                        <h3>Ulu Cami</h3>
+                        <span class="durum-rozet acik">Açık</span>
+                    </div>
+                    <p class="etiketler">
+                        <span class="etiket ucretsiz">Ücretsiz</span>
+                        <span class="etiket">45 dk</span>
+                        <span class="etiket">08:00–20:00</span>
+                        <span class="etiket">Yürüme</span>
+                    </p>
+                    <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Ulu+Cami+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
+                </div>
+            </article>
+
+            <article class="rota-kart">
+                <div class="rota-sira">2</div>
+                <div class="rota-detay">
+                    <div class="rota-kart-ust">
+                        <h3>Koza Han</h3>
+                        <span class="durum-rozet acik">Açık</span>
+                    </div>
+                    <p class="etiketler">
+                        <span class="etiket ucretsiz">Ücretsiz</span>
+                        <span class="etiket">30 dk</span>
+                        <span class="etiket">Çarşı saatleri</span>
+                        <span class="etiket">Yürüme</span>
+                    </p>
+                    <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Koza+Han+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
+                </div>
+            </article>
+
+            <article class="rota-kart">
+                <div class="rota-sira">3</div>
+                <div class="rota-detay">
+                    <div class="rota-kart-ust">
+                        <h3>Cumalıkızık</h3>
+                        <span class="durum-rozet acik">Açık</span>
+                    </div>
+                    <p class="etiketler">
+                        <span class="etiket ucretsiz">Ücretsiz</span>
+                        <span class="etiket">Yarım gün</span>
+                        <span class="etiket">Otobüsle 40 dk</span>
+                    </p>
+                    <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Cumalikizik+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
+                </div>
+            </article>
+
+            <article class="rota-kart">
+                <div class="rota-sira">4</div>
+                <div class="rota-detay">
+                    <div class="rota-kart-ust">
+                        <h3>Uludağ Teleferik</h3>
+                        <span class="durum-rozet acik">Açık</span>
+                    </div>
+                    <p class="etiketler">
+                        <span class="etiket ucretli">350 TL</span>
+                        <span class="etiket">2–3 saat</span>
+                        <span class="etiket">Toplu taşıma</span>
+                    </p>
+                    <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Bursa+Teleferik" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- 5. Canlı Bursa Haritası (Önerilen Rotanın hemen altı) -->
     <section class="panel">
         <div class="panel-ust">
             <h2 id="harita-baslik">Canlı Rota Haritası</h2>
@@ -151,113 +253,6 @@
         </div>
         <div id="harita" class="harita-alani" aria-label="Bursa Rota Haritası"></div>
     </section>
-
-    <!-- 4. İkili Ana Bölüm: Sohbet + Rota Kartları -->
-    <div class="icerik-izgara">
-
-        <!-- Sohbet Botu Alanı -->
-        <section class="panel sohbet-panel">
-            <h2 id="sohbet-baslik">Danışmana Sor</h2>
-
-            <div class="hizli-cipler" id="hizli-cipler">
-                <button type="button" class="cip-btn" data-soru-tr="Bir günüm var, ne yapayım?" data-soru-en="I have one day, what should I do?">1 günüm var</button>
-                <button type="button" class="cip-btn" data-soru-tr="Ücretsiz gezilecek yerler" data-soru-en="Free places to visit">Ücretsiz yerler</button>
-                <button type="button" class="cip-btn" data-soru-tr="Bursa'da nerede yemek yenir?" data-soru-en="Where should I eat in Bursa?">Yemek öner</button>
-                <button type="button" class="cip-btn" data-soru-tr="Doğa ve manzara rotası" data-soru-en="Nature and view route">Doğa rotası</button>
-            </div>
-
-            <div class="mesaj-alani" id="mesaj-alani">
-                <div class="mesaj bot" id="bot-hosgeldin">
-                    Merhaba! Ben Bursa Turizm Ofisi'nin yapay zekâ destekli dijital asistanı Nazlı. Yukarıdan tercihlerini seçebilir veya alttaki hızlı butonlardan birine tıklayarak hemen rota isteyebilirsin.
-                </div>
-            </div>
-
-            <form class="mesaj-form" id="mesaj-form">
-                <input type="text" id="mesaj-girdi" placeholder="Örn: 3 saatim var, nereleri gezeyim?" autocomplete="off">
-                <button type="submit" id="btn-gonder">Gönder</button>
-            </form>
-        </section>
-
-        <!-- Önerilen Rota Kartları -->
-        <section class="panel">
-            <div class="panel-ust">
-                <h2 id="rota-baslik">Önerilen Bursa Rotası</h2>
-                <div class="aksiyon-butonlar">
-                    <button type="button" class="ikincil-btn" id="btn-kopyala">Kopyala</button>
-                    <button type="button" class="ikincil-btn whatsapp-btn" id="btn-paylas">Paylaş</button>
-                </div>
-            </div>
-
-            <div class="rota-listesi" id="rota-listesi">
-                <article class="rota-kart">
-                    <div class="rota-sira">1</div>
-                    <div class="rota-detay">
-                        <div class="rota-kart-ust">
-                            <h3>Ulu Cami</h3>
-                            <span class="durum-rozet acik">Açık</span>
-                        </div>
-                        <p class="etiketler">
-                            <span class="etiket ucretsiz">Ücretsiz</span>
-                            <span class="etiket">45 dk</span>
-                            <span class="etiket">08:00–20:00</span>
-                            <span class="etiket">Yürüme</span>
-                        </p>
-                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Ulu+Cami+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
-                    </div>
-                </article>
-
-                <article class="rota-kart">
-                    <div class="rota-sira">2</div>
-                    <div class="rota-detay">
-                        <div class="rota-kart-ust">
-                            <h3>Koza Han</h3>
-                            <span class="durum-rozet acik">Açık</span>
-                        </div>
-                        <p class="etiketler">
-                            <span class="etiket ucretsiz">Ücretsiz</span>
-                            <span class="etiket">30 dk</span>
-                            <span class="etiket">Çarşı saatleri</span>
-                            <span class="etiket">Yürüme</span>
-                        </p>
-                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Koza+Han+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
-                    </div>
-                </article>
-
-                <article class="rota-kart">
-                    <div class="rota-sira">3</div>
-                    <div class="rota-detay">
-                        <div class="rota-kart-ust">
-                            <h3>Cumalıkızık</h3>
-                            <span class="durum-rozet acik">Açık</span>
-                        </div>
-                        <p class="etiketler">
-                            <span class="etiket ucretsiz">Ücretsiz</span>
-                            <span class="etiket">Yarım gün</span>
-                            <span class="etiket">Otobüsle 40 dk</span>
-                        </p>
-                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Cumalikizik+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
-                    </div>
-                </article>
-
-                <article class="rota-kart">
-                    <div class="rota-sira">4</div>
-                    <div class="rota-detay">
-                        <div class="rota-kart-ust">
-                            <h3>Uludağ Teleferik</h3>
-                            <span class="durum-rozet acik">Açık</span>
-                        </div>
-                        <p class="etiketler">
-                            <span class="etiket ucretli">350 TL</span>
-                            <span class="etiket">2–3 saat</span>
-                            <span class="etiket">Toplu taşıma</span>
-                        </p>
-                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Bursa+Teleferik" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
-                    </div>
-                </article>
-            </div>
-        </section>
-
-    </div>
 
 </main>
 

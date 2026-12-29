@@ -335,10 +335,32 @@
     return METINLER[aktifDil].nazliVarsayilan;
   }
 
-  function dilAyarla(dil) {
+   function dilAyarla(dil) {
     aktifDil = dil === "en" ? "en" : "tr";
+    document.documentElement.lang = aktifDil;
+
     el("btn-tr")?.classList.toggle("aktif", aktifDil === "tr");
     el("btn-en")?.classList.toggle("aktif", aktifDil === "en");
+
+    // Tüm sabit HTML etiket, başlık, option ve butonlarını çevir
+    const sozluk = SABIT_CEVIRI[aktifDil];
+    Object.entries(sozluk).forEach(([id, metin]) => {
+      const hedef = el(id);
+      if (hedef) hedef.textContent = metin;
+    });
+
+    // Mesaj kutusu placeholder'ı ve sayfa başlığı
+    const girdi = el("mesaj-girdi");
+    if (girdi) {
+      girdi.placeholder =
+        aktifDil === "en"
+          ? "e.g. I have 3 hours, where should I go?"
+          : "Örn: 3 saatim var, nereleri gezeyim?";
+    }
+    document.title =
+      aktifDil === "en"
+        ? "Bursa Tourism Office - Smart Travel Route Assistant"
+        : "Bursa Turizm Ofisi - Akıllı Gezi Rotası Asistanı";
 
     if (el("bot-hosgeldin")) {
       el("bot-hosgeldin").textContent = METINLER[aktifDil].hosgeldin;

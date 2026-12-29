@@ -1,4 +1,4 @@
-// Bursa Turizm Ofisi - Rota Motoru, İnteraktif Leaflet Haritası & Nazlı Asistan (Gemini API Entegreli)
+// Bursa Turizm Ofisi - Rota Motoru, Başlangıç/Bitiş Optimizasyonu, Yer Değiştirme, Ulaşım Simgesi & Nazlı Asistan
 (() => {
   const METINLER = {
     tr: {
@@ -12,6 +12,8 @@
       yolTarifi: "Google Maps Yol Tarifi",
       googleBilgi: "Google'da İncele",
       cikar: "Çıkar",
+      yukari: "Yukarı taşı",
+      asagi: "Aşağı taşı",
       kopyalandi: "Rota panoya kopyalandı!",
       paylasBaslik: "Bursa Turizm Ofisi Rotam",
       dusunuyor: "Nazlı düşünüyor...",
@@ -22,13 +24,8 @@
         toplu: "Toplu taşıma / Teleferik",
         arac: "Araç / Bölgesel"
       },
-      butceEtiket: {
-        ucretsiz: "Ücretsiz odaklı",
-        orta: "Orta bütçe",
-        serbest: "Esnek bütçe"
-      },
       bosSonuc: "Bu filtrelere uygun durak bulunamadı. Bütçe veya ilgi alanını genişletmeyi dene.",
-      nazliVarsayilan: "İstersen 1–7 günlük rotayı soldaki filtrelerden güncelleyebilirsin. Ulu Cami, Koza Han, Cumalıkızık ve Teleferik için saat/bütçe önerisi verebilirim."
+      nazliVarsayilan: "İstersen 1–7 günlük rotayı yukarıdaki filtrelerden güncelleyebilirsin. Ulu Cami, Koza Han, Cumalıkızık ve Teleferik için saat/bütçe önerisi verebilirim."
     },
     en: {
       hosgeldin: "Hi! I'm Nazlı. I can help plan your Bursa itinerary based on budget, duration, and interests.",
@@ -41,6 +38,8 @@
       yolTarifi: "Google Maps Directions",
       googleBilgi: "Search on Google",
       cikar: "Remove",
+      yukari: "Move up",
+      asagi: "Move down",
       kopyalandi: "Itinerary copied to clipboard!",
       paylasBaslik: "My Bursa Tourism Office Itinerary",
       dusunuyor: "Nazlı is thinking...",
@@ -51,13 +50,8 @@
         toplu: "Transit / Cable Car",
         arac: "Car / Regional"
       },
-      butceEtiket: {
-        ucretsiz: "Free-focused",
-        orta: "Mid budget",
-        serbest: "Flexible budget"
-      },
       bosSonuc: "No stops matched these filters. Try widening the budget or interest filter.",
-      nazliVarsayilan: "You can adjust the 1–7 day plan on the left. Ask me about Grand Mosque, Koza Han, Cumalıkızık, or the Cable Car."
+      nazliVarsayilan: "You can adjust the 1–7 day plan above. Ask me about Grand Mosque, Koza Han, Cumalıkızık, or the Cable Car."
     }
   };
 
@@ -96,20 +90,15 @@
     return `${h}:${m}`;
   }
 
-  function acikMi(mekan, tahminiDakika) {
-    return tahminiDakika >= saatDakika(mekan.acilis) && tahminiDakika <= saatDakika(mekan.kapanis);
-  }
   function mesafeKm(a, b) {
     const R = 6371;
     const dLat = ((b.lat - a.lat) * Math.PI) / 180;
     const dLng = ((b.lng - a.lng) * Math.PI) / 180;
     const lat1 = (a.lat * Math.PI) / 180;
     const lat2 = (b.lat * Math.PI) / 180;
-
     const x =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-
     return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
   }
 
@@ -120,6 +109,29 @@
     return dt.toISOString().slice(0, 10);
   }
 
+  function mekanBul(id) {
+    return BURSA_MEKANLAR.find((m) => m.id === id) || BURSA_MEKANLAR[0];
+  }
+
+  function baslangicBitisDoldur() {
+    const basSel = el("baslangic-noktasi");
+    const bitSel = el("bitis-noktasi");
+    if (!basSel || !bitSel) return;
+
+    const oncekiBas = basSel.value || "ulu-cami";
+    const oncekiBit = bitSel.value || "tophane-saat";
+
+    const secenekHtml = BURSA_MEKANLAR
+      .map((m) => `<option value="${m.id}">${m.ad[aktifDil]}</option>`)
+      .join("");
+
+    basSel.innerHTML = secenekHtml;
+    bitSel.innerHTML = secenekHtml;
+
+    basSel.value = BURSA_MEKANLAR.some((m) => m.id === oncekiBas) ? oncekiBas : "ulu-cami";
+    bitSel.value = BURSA_MEKANLAR.some((m) => m.id === oncekiBit) ? oncekiBit : "tophane-saat";
+  }
+
   function filtreleMekanlar(filtre) {
     const oncelik = MESAFE_ONCELIK[filtre.mesafe] || MESAFE_ONCELIK.az;
 
@@ -127,10 +139,10 @@
       .filter((m) => {
         if (cikarilanIds.has(m.id)) return false;
         if (filtre.ilgi !== "hepsi" && m.kategori !== filtre.ilgi) return false;
-       if (filtre.butce === "ucretsiz" && m.ucretTl > 0) return false;
-        if (filtre.butce === "az" && m.ucretTl > 150) return false;
-        if (filtre.butce === "orta" && m.ucretTl > 350) return false;
-        if (filtre.butce === "yuksek" && m.ucretTl > 750) return false;
+        if (filtre.butce === "ucretsiz" && m.ucretTl > 0) return false;
+        if (filtre.butce === "az" && m.ucretTl > 500) return false;
+        if (filtre.butce === "orta" && m.ucretTl > 900) return false;
+        if (filtre.butce === "yuksek" && m.ucretTl > 2000) return false;
         return true;
       })
       .sort((a, b) => {
@@ -141,12 +153,14 @@
       });
   }
 
-function rotaOlustur(filtre) {
+  function rotaOlustur(filtre) {
     let havuz = filtreleMekanlar(filtre);
     if (havuz.length === 0) {
       havuz = BURSA_MEKANLAR.filter((m) => !cikarilanIds.has(m.id)).sort((a, b) => a.ucretTl - b.ucretTl);
     }
 
+    const basMekan = mekanBul(filtre.baslangicNoktasi);
+    const bitMekan = mekanBul(filtre.bitisNoktasi);
     const gunSayisi = Math.min(7, Math.max(1, Number(filtre.gunSayisi) || 1));
     const gunLimitSaat = SURE_LIMIT_SAAT[filtre.sure] || 8.5;
     const baslangicDk = saatDakika(filtre.baslangicSaati);
@@ -154,24 +168,20 @@ function rotaOlustur(filtre) {
     const kullanilan = new Set();
     const gunler = [];
 
-    // Başlangıç noktası: Bursa Merkez (Ulu Cami)
-    let sonKonum = { lat: 40.1836, lng: 29.0609 };
-
     for (let gun = 1; gun <= gunSayisi; gun++) {
       const gunTarihi = tarihEkleGun(filtre.baslangicTarihi, gun - 1);
+      let sonKonum = { lat: basMekan.lat, lng: basMekan.lng };
       let saatDk = baslangicDk;
       let toplamSaat = 0;
-      const duraklar = [];
+      const hamDuraklar = [];
 
       while (true) {
-        if (duraklar.length >= 4 && filtre.sure !== "cokgun") break;
-
+        if (hamDuraklar.length >= 4 && filtre.sure !== "cokgun") break;
         let adaylar = havuz.filter((m) => !kullanilan.has(m.id));
         if (adaylar.length === 0 && kullanilan.size >= havuz.length) {
           adaylar = [...havuz];
         }
 
-        // En yakın komşu sıralaması (A -> C -> B)
         adaylar.sort((a, b) => mesafeKm(sonKonum, a) - mesafeKm(sonKonum, b));
 
         let secilen = null;
@@ -179,38 +189,29 @@ function rotaOlustur(filtre) {
           const acilisDk = saatDakika(mekan.acilis);
           const kapanisDk = saatDakika(mekan.kapanis);
           const is24Saat = acilisDk === 0 && kapanisDk >= 1439;
-
-          const yolDk = duraklar.length === 0 ? 0 : Math.max(10, Math.round(mesafeKm(sonKonum, mekan) * 4));
+          const yolDk = hamDuraklar.length === 0 ? 0 : Math.max(10, Math.round(mesafeKm(sonKonum, mekan) * 4));
           let varisDk = saatDk + yolDk;
 
           const pencereBas = is24Saat ? baslangicDk : Math.max(acilisDk, baslangicDk);
           const pencereBit = is24Saat ? gunBitisDk : Math.min(kapanisDk, gunBitisDk);
-
           if (pencereBit <= pencereBas) continue;
 
-          // Erken başlangıçta (ör. 04:30) mekanı eleme, açılış saatine hizala
-          if (!is24Saat && varisDk < acilisDk) {
-            varisDk = acilisDk;
-          }
-
+          if (!is24Saat && varisDk < acilisDk) varisDk = acilisDk;
           const maxSureDk = Math.round(mekan.sureSaat * 60);
           const kalanAcikDk = is24Saat ? maxSureDk : kapanisDk - varisDk;
           if (kalanAcikDk < 30) continue;
 
           const fiiliSureDk = Math.min(maxSureDk, kalanAcikDk);
           const fiiliSureSaat = fiiliSureDk / 60;
+          if (toplamSaat + fiiliSureSaat > gunLimitSaat && hamDuraklar.length > 0) continue;
 
-          if (toplamSaat + fiiliSureSaat > gunLimitSaat && duraklar.length > 0) continue;
-
-          const bitisDk = varisDk + fiiliSureDk;
-          secilen = { mekan, varisDk, bitisDk, fiiliSureSaat };
+          secilen = { mekan, varisDk, bitisDk: varisDk + fiiliSureDk, fiiliSureSaat };
           break;
         }
 
         if (!secilen) break;
-
         const { mekan, varisDk, bitisDk, fiiliSureSaat } = secilen;
-        duraklar.push({
+        hamDuraklar.push({
           ...mekan,
           sureSaat: fiiliSureSaat,
           gun,
@@ -219,22 +220,79 @@ function rotaOlustur(filtre) {
           cikis: dakikaSaat(bitisDk),
           acikDurum: true
         });
-
         kullanilan.add(mekan.id);
         toplamSaat += fiiliSureSaat;
         sonKonum = { lat: mekan.lat, lng: mekan.lng };
         saatDk = bitisDk + 15;
       }
 
-      gunler.push({ gun, tarih: gunTarihi, duraklar, toplamSaat });
+      if (hamDuraklar.length >= 2) {
+        let enYakinIdx = 1;
+        let enKisa = mesafeKm(hamDuraklar[1], bitMekan);
+        for (let i = 2; i < hamDuraklar.length; i++) {
+          const d = mesafeKm(hamDuraklar[i], bitMekan);
+          if (d < enKisa) {
+            enKisa = d;
+            enYakinIdx = i;
+          }
+        }
+        const [sonDurak] = hamDuraklar.splice(enYakinIdx, 1);
+        hamDuraklar.push(sonDurak);
+      }
+
+      gunler.push({ gun, tarih: gunTarihi, duraklar: hamDuraklar, toplamSaat });
     }
 
     return gunler;
   }
 
+  function gunSaatleriniYenile(gunObj, baslangicSaati) {
+    let saatDk = saatDakika(baslangicSaati);
+    gunObj.duraklar.forEach((d, idx) => {
+      if (idx > 0) {
+        const onceki = gunObj.duraklar[idx - 1];
+        const yolDk = Math.max(10, Math.round(mesafeKm(onceki, d) * 4));
+        saatDk += yolDk;
+      }
+      const acilisDk = saatDakika(d.acilis);
+      const kapanisDk = saatDakika(d.kapanis);
+      const is24Saat = acilisDk === 0 && kapanisDk >= 1439;
+      if (!is24Saat && saatDk < acilisDk) saatDk = acilisDk;
+
+      const sureDk = Math.round(d.sureSaat * 60);
+      d.varis = dakikaSaat(saatDk);
+      d.cikis = dakikaSaat(saatDk + sureDk);
+      d.acikDurum = is24Saat || (saatDk >= acilisDk && saatDk <= kapanisDk);
+      saatDk += sureDk + 15;
+    });
+  }
+
+  function durakYerDegistir(gunNo, index, yon) {
+    const gunObj = sonRota.find((g) => g.gun === gunNo);
+    if (!gunObj) return;
+    const hedefIdx = index + yon;
+    if (hedefIdx < 0 || hedefIdx >= gunObj.duraklar.length) return;
+
+    const gecici = gunObj.duraklar[index];
+    gunObj.duraklar[index] = gunObj.duraklar[hedefIdx];
+    gunObj.duraklar[hedefIdx] = gecici;
+
+    const filtre = filtreOku();
+    gunSaatleriniYenile(gunObj, filtre.baslangicSaati);
+    kpiGuncelle(sonRota, filtre);
+    rotaListesiCiz(sonRota);
+    haritaGuncelle(sonRota);
+  }
+
   function googleMapsLinki(mekan) {
     const yerAdi = `${mekan.ad[aktifDil]} Bursa`;
     return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(yerAdi)}&travelmode=${mekan.googleMod}`;
+  }
+
+  function ikiDurakGoogleMaps(a, b, mod) {
+    const origin = encodeURIComponent(`${a.ad[aktifDil]} Bursa`);
+    const dest = encodeURIComponent(`${b.ad[aktifDil]} Bursa`);
+    return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=${mod}`;
   }
 
   function googleBilgiLinki(mekan) {
@@ -249,8 +307,6 @@ function rotaOlustur(filtre) {
     if (!container || typeof L === "undefined") return;
 
     harita = L.map("harita", { scrollWheelZoom: false }).setView([40.1836, 29.0609], 13);
-
-    // Ücretsiz ve API anahtarı istemeyen OpenStreetMap katmanı
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution: "&copy; OpenStreetMap contributors"
@@ -284,7 +340,6 @@ function rotaOlustur(filtre) {
 
       g.duraklar.forEach((d, sIdx) => {
         const numara = sIdx + 1;
-        // Önbelleğe takılmaması için inline stilli numaralı pin
         const pinIcon = L.divIcon({
           className: "rota-pin-wrapper",
           html: `<div style="background:${renk};color:#fff;border:2.5px solid #fff;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">${numara}</div>`,
@@ -295,7 +350,7 @@ function rotaOlustur(filtre) {
 
         const ucretMetin = d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`;
         const popupHtml = `
-          <div class="harita-popup" style="font-family:inherit;">
+          <div class="harita-popup">
             <div class="popup-baslik" style="font-weight:800;color:#0b4628;font-size:0.94rem;margin-bottom:4px;">${g.gun}. Gün · ${numara}. ${d.ad[aktifDil]}</div>
             <p class="popup-aciklama" style="font-size:0.82rem;color:#1b2a22;margin:0 0 6px;">${d.aciklama[aktifDil]}</p>
             <div class="popup-meta" style="font-size:0.78rem;color:#55665d;font-weight:600;margin-bottom:8px;">${d.varis}–${d.cikis} · ${ucretMetin}</div>
@@ -336,10 +391,7 @@ function rotaOlustur(filtre) {
     if (el("kpi-durak")) el("kpi-durak").textContent = `${tumDuraklar.length} ${t.durakBirim}`;
     if (el("kpi-sure")) el("kpi-sure").textContent = `${toplamSaat.toFixed(1)} ${t.saatBirim}`;
     if (el("kpi-butce")) {
-      el("kpi-butce").textContent =
-        filtre.butce === "ucretsiz"
-          ? `0 ${t.tlBirim}`
-          : `${toplamUcret} ${t.tlBirim}`;
+      el("kpi-butce").textContent = filtre.butce === "ucretsiz" ? `0 ${t.tlBirim}` : `${toplamUcret} ${t.tlBirim}`;
     }
     if (el("kpi-ulasim")) el("kpi-ulasim").textContent = t.ulasimEtiket[filtre.mesafe] || filtre.mesafe;
   }
@@ -355,39 +407,90 @@ function rotaOlustur(filtre) {
       return;
     }
 
+    const okStil = "border:1px solid #cbd5e1;background:#fff;color:#0b4628;border-radius:6px;padding:1px 6px;font-size:0.76rem;font-weight:700;cursor:pointer;margin-left:4px;";
+
     kapsayici.innerHTML = gunler
       .map((g) => {
-        const kartlar = g.duraklar
-          .map((d, i) => {
-            const rozetSinif = d.acikDurum ? "durum-acik" : "durum-kapali";
-            const rozetMetin = d.acikDurum ? t.acik : t.kapali;
-            return `
-              <article class="rota-kart" data-gun="${g.gun}" data-id="${d.id}" data-lat="${d.lat}" data-lng="${d.lng}">
-                <div class="rota-ust">
-                  <strong>${i + 1}. ${d.ad[aktifDil]}</strong>
-                  <span class="durum-rozet ${rozetSinif}">${rozetMetin}</span>
-                  <button type="button" class="btn-cikar" data-id="${d.id}">${t.cikar}</button>
+        const parcalar = [];
+        g.duraklar.forEach((d, i) => {
+          const rozetSinif = d.acikDurum ? "durum-acik" : "durum-kapali";
+          const rozetMetin = d.acikDurum ? t.acik : t.kapali;
+          const yukariDisabled = i === 0 ? "disabled style='opacity:0.4;cursor:default;" + okStil.slice(0) + "'" : `style="${okStil}"`;
+          const asagiDisabled = i === g.duraklar.length - 1 ? "disabled style='opacity:0.4;cursor:default;" + okStil.slice(0) + "'" : `style="${okStil}"`;
+
+          parcalar.push(`
+            <article class="rota-kart" data-gun="${g.gun}" data-id="${d.id}" data-lat="${d.lat}" data-lng="${d.lng}">
+              <div class="rota-ust" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+                <strong>${i + 1}. ${d.ad[aktifDil]}</strong>
+                <span class="durum-rozet ${rozetSinif}">${rozetMetin}</span>
+                <button type="button" class="btn-sirala" data-gun="${g.gun}" data-idx="${i}" data-yon="-1" title="${t.yukari}" ${yukariDisabled}>↑</button>
+                <button type="button" class="btn-sirala" data-gun="${g.gun}" data-idx="${i}" data-yon="1" title="${t.asagi}" ${asagiDisabled}>↓</button>
+                <button type="button" class="btn-cikar" data-id="${d.id}">${t.cikar}</button>
+              </div>
+              <p class="rota-aciklama">${d.aciklama[aktifDil]}</p>
+              <div class="rota-meta">
+                <span>${d.varis}–${d.cikis} (${d.acilis}–${d.kapanis})</span>
+                <span>${d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`}</span>
+                <a href="${googleMapsLinki(d)}" target="_blank" rel="noopener noreferrer">${t.yolTarifi}</a>
+                <a href="${googleBilgiLinki(d)}" target="_blank" rel="noopener noreferrer">${t.googleBilgi}</a>
+              </div>
+            </article>
+          `);
+
+          if (i < g.duraklar.length - 1) {
+            const sonraki = g.duraklar[i + 1];
+            const km = mesafeKm(d, sonraki);
+            const yurunur = km < 1.6;
+            const mod = yurunur ? "walking" : "transit";
+            const ikon = yurunur ? "🚶" : "🚌";
+            const tahminiDk = yurunur ? Math.max(5, Math.round(km * 13)) : Math.max(10, Math.round(km * 4 + 8));
+            const detayId = `ulasim-${g.gun}-${i}`;
+            const tipMetin = yurunur
+              ? (aktifDil === "tr" ? `Yürüyüş (~${km.toFixed(1)} km, ${tahminiDk} dk)` : `Walk (~${km.toFixed(1)} km, ${tahminiDk} min)`)
+              : (aktifDil === "tr" ? `Toplu Taşıma (~${km.toFixed(1)} km, ${tahminiDk} dk)` : `Transit (~${km.toFixed(1)} km, ${tahminiDk} min)`);
+            const hatMetin = sonraki.hatBilgi || (aktifDil === "tr" ? "Belediye otobüsü / BursaRay" : "City bus / BursaRay");
+
+            parcalar.push(`
+              <div class="ulasim-baglanti">
+                <button type="button" class="ulasim-btn" data-hedef="${detayId}">
+                  ${ikon} ${tipMetin} ▾
+                </button>
+                <div class="ulasim-detay" id="${detayId}">
+                  <strong>${d.ad[aktifDil]} → ${sonraki.ad[aktifDil]}</strong><br>
+                  <span>${yurunur ? (aktifDil === "tr" ? "Yürüme mesafesinde, doğrudan geçebilirsiniz." : "Within walking distance.") : (aktifDil === "tr" ? `Önerilen Hat / Planlanan Sefer: ${hatMetin}` : `Suggested Line: ${hatMetin}`)}</span><br>
+                  <a href="${ikiDurakGoogleMaps(d, sonraki, mod)}" target="_blank" rel="noopener noreferrer">${aktifDil === "tr" ? "Google Maps'te Bu Geçişi Gör ↗" : "Open This Leg on Google Maps ↗"}</a>
                 </div>
-                <p class="rota-aciklama">${d.aciklama[aktifDil]}</p>
-                <div class="rota-meta">
-                  <span>${d.varis}–${d.cikis} (${d.acilis}–${d.kapanis})</span>
-                  <span>${d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`}</span>
-                  <a href="${googleMapsLinki(d)}" target="_blank" rel="noopener noreferrer">${t.yolTarifi}</a>
-                  <a href="${googleBilgiLinki(d)}" target="_blank" rel="noopener noreferrer">${t.googleBilgi}</a>
-                </div>
-              </article>
-            `;
-          })
-          .join("");
+              </div>
+            `);
+          }
+        });
 
         return `
           <section class="gun-blok">
             <h3 class="gun-baslik">${t.gunEtiket(g.gun)} · ${g.toplamSaat.toFixed(1)} ${t.saatBirim}</h3>
-            <div class="gun-kartlar">${kartlar}</div>
+            <div class="gun-kartlar">${parcalar.join("")}</div>
           </section>
         `;
       })
       .join("");
+
+    kapsayici.querySelectorAll(".btn-sirala").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const gunNo = Number(btn.dataset.gun);
+        const idx = Number(btn.dataset.idx);
+        const yon = Number(btn.dataset.yon);
+        durakYerDegistir(gunNo, idx, yon);
+      });
+    });
+
+    kapsayici.querySelectorAll(".ulasim-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const hedef = el(btn.dataset.hedef);
+        hedef?.classList.toggle("acik");
+      });
+    });
 
     kapsayici.querySelectorAll(".btn-cikar").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -414,9 +517,11 @@ function rotaOlustur(filtre) {
     });
   }
 
-function filtreOku() {
+  function filtreOku() {
     const bugunISO = new Date().toISOString().slice(0, 10);
     return {
+      baslangicNoktasi: el("baslangic-noktasi")?.value || "ulu-cami",
+      bitisNoktasi: el("bitis-noktasi")?.value || "tophane-saat",
       sure: el("sure")?.value || "tam",
       gunSayisi: Number(el("gun-sayisi")?.value || 1),
       butce: el("butce")?.value || "orta",
@@ -486,11 +591,6 @@ function filtreOku() {
         ? "Bursa Teleferik genelde 08:30–19:30 çalışır; hava durumuna göre günün ilk yarısını seçmeni öneririm."
         : "Bursa Cable Car usually runs 08:30–19:30; morning slots are best depending on weather.";
     }
-    if (q.includes("bütçe") || q.includes("budget") || q.includes("ücretsiz") || q.includes("free")) {
-      return aktifDil === "tr"
-        ? "Ücretsiz rotada Ulu Cami, Yeşil Türbe, Tophane ve Muradiye Külliyesi öne çıkar."
-        : "For a free route, focus on Grand Mosque, Green Tomb, Tophane, and Muradiye Complex.";
-    }
     return METINLER[aktifDil].nazliVarsayilan;
   }
 
@@ -506,15 +606,10 @@ function filtreOku() {
           message: aktifDil === "en" ? `(Reply in English) ${soru}` : soru
         })
       });
-
-      if (!response.ok) {
-        throw new Error("API yanıtı başarısız");
-      }
-
+      if (!response.ok) throw new Error("API yanıtı başarısız");
       const data = await response.json();
-      const yanit = data?.reply || nazliYanitUret(soru);
-      formatliMesajBas(yukleniyorEl, yanit);
-    } catch (error) {
+      formatliMesajBas(yukleniyorEl, data?.reply || nazliYanitUret(soru));
+    } catch {
       formatliMesajBas(yukleniyorEl, nazliYanitUret(soru));
     }
 
@@ -528,8 +623,10 @@ function filtreOku() {
       "alt-baslik": "Akıllı Gezi Rotası Asistanı",
       "hero-rozet": "Yeşil Bursa · Kişisel Rehber",
       "hero-baslik": "Bursa'da vaktini en güzel rotayla değerlendir",
-      "hero-aciklama": "Süreni, bütçeni, ilgi alanını, ulaşımını ve başlangıç saatini seç; açılış saatlerine ve mesafeye göre sana özel rota oluşturalım.",
+      "hero-aciklama": "Süreni, bütçeni, başlangıç ve bitiş noktanı seç; açılış saatlerine ve mesafeye göre sana özel rota oluşturalım.",
       "tercih-baslik": "Gezini Kişiselleştir",
+      "lbl-baslangic": "Başlangıç Noktası",
+      "lbl-bitis": "Bitiş Noktası",
       "lbl-sure": "Süre",
       "opt-sure-1": "2–3 Saat",
       "opt-sure-2": "Yarım Gün (4–5 Saat)",
@@ -537,9 +634,6 @@ function filtreOku() {
       "opt-sure-4": "Çok Günlü (Özel Gün)",
       "lbl-gun": "Kaç Gün? (1–7)",
       "lbl-butce": "Bütçe",
-      "opt-butce-1": "Sadece Ücretsiz",
-      "opt-butce-2": "Orta (0–500 TL)",
-      "opt-butce-3": "Fark Etmez",
       "lbl-ilgi": "İlgi Alanı",
       "opt-ilgi-0": "Karışık (Hepsi)",
       "opt-ilgi-1": "Tarih & Kültür",
@@ -570,8 +664,10 @@ function filtreOku() {
       "alt-baslik": "Smart Travel Route Assistant",
       "hero-rozet": "Green Bursa · Personal Guide",
       "hero-baslik": "Make the most of your time in Bursa with the best route",
-      "hero-aciklama": "Choose your duration, budget, interests, transport, and start time; we'll build a custom route based on opening hours and distance.",
+      "hero-aciklama": "Choose your duration, budget, start and end points; we'll build a custom route based on opening hours and distance.",
       "tercih-baslik": "Personalize Your Trip",
+      "lbl-baslangic": "Start Point",
+      "lbl-bitis": "End Point",
       "lbl-sure": "Duration",
       "opt-sure-1": "2–3 Hours",
       "opt-sure-2": "Half Day (4–5 Hours)",
@@ -579,9 +675,6 @@ function filtreOku() {
       "opt-sure-4": "Multi-Day (Custom Days)",
       "lbl-gun": "How Many Days? (1–7)",
       "lbl-butce": "Budget",
-      "opt-butce-1": "Free Only",
-      "opt-butce-2": "Medium (0–500 TRY)",
-      "opt-butce-3": "Flexible",
       "lbl-ilgi": "Interest",
       "opt-ilgi-0": "Mixed (All)",
       "opt-ilgi-1": "History & Culture",
@@ -622,6 +715,8 @@ function filtreOku() {
       if (hedef) hedef.textContent = metin;
     });
 
+    baslangicBitisDoldur();
+
     const girdi = el("mesaj-girdi");
     if (girdi) {
       girdi.placeholder =
@@ -629,10 +724,6 @@ function filtreOku() {
           ? "e.g. I have 3 hours, where should I go?"
           : "Örn: 3 saatim var, nereleri gezeyim?";
     }
-    document.title =
-      aktifDil === "en"
-        ? "Bursa Tourism Office - Smart Travel Route Assistant"
-        : "Bursa Turizm Ofisi - Akıllı Gezi Rotası Asistanı";
 
     if (el("bot-hosgeldin")) {
       el("bot-hosgeldin").textContent = METINLER[aktifDil].hosgeldin;
@@ -642,32 +733,32 @@ function filtreOku() {
       const metin = aktifDil === "en" ? btn.dataset.soruEn : btn.dataset.soruTr;
       if (metin) btn.textContent = metin;
     });
-const butceSelect = el("butce");
+
+    const butceSelect = el("butce");
     if (butceSelect) {
       const onceki = butceSelect.value || "orta";
       const secenekler = aktifDil === "en"
         ? [
             ["ucretsiz", "Free Only (0 TRY)"],
-            ["az", "Low (0–150 TRY)"],
-            ["orta", "Medium (0–350 TRY)"],
-            ["yuksek", "High (0–750 TRY)"],
+            ["az", "Low (500–1000 TRY)"],
+            ["orta", "Medium (2000–3000 TRY)"],
+            ["yuksek", "High (3000+ TRY)"],
             ["serbest", "Unlimited (Flexible)"]
           ]
         : [
             ["ucretsiz", "Sadece Ücretsiz (0 TL)"],
-            ["az", "Az (0–150 TL)"],
-            ["orta", "Orta (0–350 TL)"],
-            ["yuksek", "Yüksek (0–750 TL)"],
+            ["az", "Az (500–1000 TL)"],
+            ["orta", "Orta (2000–3000 TL)"],
+            ["yuksek", "Yüksek (3000+ TL)"],
             ["serbest", "Sınırsız (Fark Etmez)"]
           ];
 
       butceSelect.innerHTML = secenekler
         .map(([value, label]) => `<option value="${value}">${label}</option>`)
         .join("");
-
-      const gecerli = secenekler.some(([value]) => value === onceki);
-      butceSelect.value = gecerli ? onceki : "orta";
+      butceSelect.value = secenekler.some(([value]) => value === onceki) ? onceki : "orta";
     }
+
     rotaCalistir();
   }
 
@@ -680,7 +771,7 @@ const butceSelect = el("butce");
       el("rota-baslik")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
-    ["sure", "gun-sayisi", "butce", "ilgi", "mesafe", "baslangic-saati"].forEach((id) => {
+    ["baslangic-noktasi", "bitis-noktasi", "sure", "gun-sayisi", "butce", "ilgi", "mesafe", "baslangic-saati"].forEach((id) => {
       el(id)?.addEventListener("change", () => {
         cikarilanIds.clear();
         rotaCalistir();
@@ -690,8 +781,7 @@ const butceSelect = el("butce");
     document.querySelectorAll("#hizli-cipler .cip-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const soru = aktifDil === "en" ? btn.dataset.soruEn : btn.dataset.soruTr;
-        if (!soru) return;
-        nazliSoruSor(soru);
+        if (soru) nazliSoruSor(soru);
       });
     });
 

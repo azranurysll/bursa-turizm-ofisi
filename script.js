@@ -99,6 +99,26 @@
   function acikMi(mekan, tahminiDakika) {
     return tahminiDakika >= saatDakika(mekan.acilis) && tahminiDakika <= saatDakika(mekan.kapanis);
   }
+  function mesafeKm(a, b) {
+    const R = 6371;
+    const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+    const dLng = ((b.lng - a.lng) * Math.PI) / 180;
+    const lat1 = (a.lat * Math.PI) / 180;
+    const lat2 = (b.lat * Math.PI) / 180;
+
+    const x =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+
+    return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+  }
+
+  function tarihEkleGun(isoTarih, gunFarki) {
+    const [y, m, d] = (isoTarih || "").split("-").map(Number);
+    const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1));
+    dt.setUTCDate(dt.getUTCDate() + gunFarki);
+    return dt.toISOString().slice(0, 10);
+  }
 
   function filtreleMekanlar(filtre) {
     const oncelik = MESAFE_ONCELIK[filtre.mesafe] || MESAFE_ONCELIK.az;
@@ -121,46 +141,92 @@
       });
   }
 
-  function rotaOlustur(filtre) {
-    let adaylar = filtreleMekanlar(filtre);
-    if (adaylar.length === 0) {
-      adaylar = BURSA_MEKANLAR.filter((m) => !cikarilanIds.has(m.id)).sort((a, b) => a.ucretTl - b.ucretTl);
+function rotaOlustur(filtre) {
+    let havuz = filtreleMekanlar(filtre);
+    if (havuz.length === 0) {
+      havuz = BURSA_MEKANLAR.filter((m) => !cikarilanIds.has(m.id)).sort((a, b) => a.ucretTl - b.ucretTl);
     }
 
     const gunSayisi = Math.min(7, Math.max(1, Number(filtre.gunSayisi) || 1));
     const gunLimitSaat = SURE_LIMIT_SAAT[filtre.sure] || 8.5;
     const baslangicDk = saatDakika(filtre.baslangicSaati);
+    const gunBitisDk = baslangicDk + Math.round(gunLimitSaat * 60);
     const kullanilan = new Set();
     const gunler = [];
 
+    // Başlangıç noktası: Bursa Merkez (Ulu Cami)
+    let sonKonum = { lat: 40.1836, lng: 29.0609 };
+
     for (let gun = 1; gun <= gunSayisi; gun++) {
+      const gunTarihi = tarihEkleGun(filtre.baslangicTarihi, gun - 1);
       let saatDk = baslangicDk;
       let toplamSaat = 0;
       const duraklar = [];
 
-      for (const mekan of adaylar) {
-        if (kullanilan.has(mekan.id) && kullanilan.size < adaylar.length) continue;
-        if (toplamSaat + mekan.sureSaat > gunLimitSaat && duraklar.length > 0) continue;
+      while (true) {
+        if (duraklar.length >= 4 && filtre.sure !== "cokgun") break;
 
-        const durumAcik = acikMi(mekan, saatDk);
-        const bitisDk = saatDk + Math.round(mekan.sureSaat * 60);
+        let adaylar = havuz.filter((m) => !kullanilan.has(m.id));
+        if (adaylar.length === 0 && kullanilan.size >= havuz.length) {
+          adaylar = [...havuz];
+        }
 
+        // En yakın komşu sıralaması (A -> C -> B)
+        adaylar.sort((a, b) => mesafeKm(sonKonum, a) - mesafeKm(sonKonum, b));
+
+        let secilen = null;
+        for (const mekan of adaylar) {
+          const acilisDk = saatDakika(mekan.acilis);
+          const kapanisDk = saatDakika(mekan.kapanis);
+          const is24Saat = acilisDk === 0 && kapanisDk >= 1439;
+
+          const yolDk = duraklar.length === 0 ? 0 : Math.max(10, Math.round(mesafeKm(sonKonum, mekan) * 4));
+          let varisDk = saatDk + yolDk;
+
+          const pencereBas = is24Saat ? baslangicDk : Math.max(acilisDk, baslangicDk);
+          const pencereBit = is24Saat ? gunBitisDk : Math.min(kapanisDk, gunBitisDk);
+
+          if (pencereBit <= pencereBas) continue;
+
+          // Erken başlangıçta (ör. 04:30) mekanı eleme, açılış saatine hizala
+          if (!is24Saat && varisDk < acilisDk) {
+            varisDk = acilisDk;
+          }
+
+          const maxSureDk = Math.round(mekan.sureSaat * 60);
+          const kalanAcikDk = is24Saat ? maxSureDk : kapanisDk - varisDk;
+          if (kalanAcikDk < 30) continue;
+
+          const fiiliSureDk = Math.min(maxSureDk, kalanAcikDk);
+          const fiiliSureSaat = fiiliSureDk / 60;
+
+          if (toplamSaat + fiiliSureSaat > gunLimitSaat && duraklar.length > 0) continue;
+
+          const bitisDk = varisDk + fiiliSureDk;
+          secilen = { mekan, varisDk, bitisDk, fiiliSureSaat };
+          break;
+        }
+
+        if (!secilen) break;
+
+        const { mekan, varisDk, bitisDk, fiiliSureSaat } = secilen;
         duraklar.push({
           ...mekan,
+          sureSaat: fiiliSureSaat,
           gun,
-          varis: dakikaSaat(saatDk),
+          onerilenTarih: gunTarihi,
+          varis: dakikaSaat(varisDk),
           cikis: dakikaSaat(bitisDk),
-          acikDurum: durumAcik
+          acikDurum: true
         });
 
         kullanilan.add(mekan.id);
-        toplamSaat += mekan.sureSaat;
-        saatDk = bitisDk + 30;
-
-        if (duraklar.length >= 4 && filtre.sure !== "cokgun") break;
+        toplamSaat += fiiliSureSaat;
+        sonKonum = { lat: mekan.lat, lng: mekan.lng };
+        saatDk = bitisDk + 15;
       }
 
-      gunler.push({ gun, duraklar, toplamSaat });
+      gunler.push({ gun, tarih: gunTarihi, duraklar, toplamSaat });
     }
 
     return gunler;

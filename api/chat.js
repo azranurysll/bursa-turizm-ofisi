@@ -10,12 +10,12 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(200).json({ reply: "HATA: Vercel'de GEMINI_API_KEY bulunamadı." });
+    return res.status(500).json({ error: "API anahtarı tanımlı değil." });
   }
 
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
           systemInstruction: {
             parts: [
               {
-                text: "Sen Bursa Turizm Ofisi'nin yapay zekâ destekli dijital asistanı Nazlı'sın. Kullanıcılara Bursa'da gezilecek yerler, tarihi mekânlar, doğa rotaları, yemek önerileri, ulaşım ve gezi planlaması hakkında samimi, net, doğru ve kısa cevaplar ver. Bursa turizmi dışındaki sorulara nazikçe sadece Bursa ve turizm konularında yardımcı olabileceğini söyle."
+                text: "Sen Bursa Turizm Ofisi'nin yapay zekâ destekli dijital asistanı Nazlı'sın. Kullanıcılara Bursa'da gezilecek yerler, tarihi mekânlar, doğa rotaları, yemek önerileri (İskender, Pideli Köfte, Kemalpaşa tatlısı vb.), ulaşım ve gezi planlaması hakkında samimi, net, doğru ve kısa cevaplar ver. Bursa turizmi dışındaki alakasız sorulara nazikçe sadece Bursa ve turizm konularında yardımcı olabileceğini söyle."
               }
             ]
           },
@@ -39,7 +39,6 @@ export default async function handler(req, res) {
 
     const data = await response.json();
 
-    // Google'dan hata dönerse sebebini doğrudan Nazlı'nın ağzından görelim
     if (data?.error) {
       return res.status(200).json({
         reply: `API HATASI: ${data.error.message || JSON.stringify(data.error)}`
@@ -48,7 +47,7 @@ export default async function handler(req, res) {
 
     const reply =
       data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "Yanıt boş döndü: " + JSON.stringify(data).slice(0, 150);
+      "Şu an yanıt oluşturamadım, lütfen tekrar dener misin?";
 
     return res.status(200).json({ reply });
   } catch (error) {

@@ -113,7 +113,6 @@ header,
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
 }
 
-/* Üst bardaki logo linki - mavi ve alt çizgi engeli */
 header a,
 header a:visited,
 header a:hover,
@@ -192,19 +191,21 @@ header .ikon {
 }
 
 /* =========================================
-   HERO (AÇILIŞ BANNER ALANI)
+   HERO (AÇILIŞ BANNER ALANI) - GENİŞLETİLDİ
    ========================================= */
 
 .hero,
 .giris-alani {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(125deg, #0b4628, #126b3e, #0f5633, #1d7a49);
-  background-size: 300% 300%;
-  animation: heroAkis 10s ease infinite;
+  min-height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0b4628;
   color: #ffffff;
   text-align: center;
-  padding: 46px 20px 76px;
+  padding: 70px 20px 90px;
 }
 
 .hero::after,
@@ -215,7 +216,7 @@ header .ikon {
   left: -50%;
   width: 200%;
   height: 200%;
-  background: radial-gradient(circle, rgba(243, 201, 76, 0.13) 0%, transparent 52%);
+  background: radial-gradient(circle, rgba(243, 201, 76, 0.10) 0%, transparent 52%);
   animation: pusulaSuzul 9s ease-in-out infinite;
   pointer-events: none;
   z-index: 2;
@@ -227,9 +228,10 @@ header .ikon {
 .giris-alani h2 {
   position: relative;
   z-index: 3;
-  font-size: clamp(1.55rem, 3.6vw, 2.3rem);
+  font-size: clamp(1.65rem, 3.8vw, 2.5rem);
   font-weight: 800;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
   animation: yukariSuzul 0.65s ease 0.08s both;
 }
 
@@ -239,9 +241,23 @@ header .ikon {
   z-index: 3;
   max-width: 680px;
   margin: 0 auto;
-  font-size: 0.98rem;
-  opacity: 0.94;
+  font-size: 1.02rem;
+  opacity: 0.96;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
   animation: yukariSuzul 0.65s ease 0.2s both;
+}
+
+.hero-rozet {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(11, 70, 40, 0.55);
+  border: 1px solid rgba(243, 201, 76, 0.55);
+  color: var(--altin-acik);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
 }
 
 /* =========================================
@@ -268,7 +284,7 @@ header .ikon {
 
 .hero-bg-slider .slide {
   background-size: cover;
-  background-position: center;
+  background-position: center 40%;
   opacity: 0;
   animation: bursaSlayt 20s infinite;
 }
@@ -287,7 +303,7 @@ header .ikon {
 }
 
 .hero-overlay {
-  background: linear-gradient(135deg, rgba(11, 70, 40, 0.78), rgba(15, 95, 55, 0.62));
+  background: linear-gradient(135deg, rgba(11, 70, 40, 0.55), rgba(15, 95, 55, 0.40));
   z-index: 1;
 }
 
@@ -299,7 +315,7 @@ main,
 .ana-icerik,
 .konteyner {
   max-width: 1060px;
-  margin: -46px auto 48px;
+  margin: -36px auto 48px;
   padding: 0 18px;
   position: relative;
   z-index: 2;
@@ -390,7 +406,6 @@ input:focus {
   background: #ffffff;
 }
 
-/* ANA ROTA BUTONU (PARLAMA EFEKTLİ) */
 #btn-rota {
   position: relative;
   overflow: hidden;
@@ -543,7 +558,6 @@ input:focus {
   animation: yukariSuzul 0.45s ease both;
 }
 
-/* Nazlı'nın çevrimiçi yanıp sönen yeşil noktası */
 #bot-hosgeldin::before {
   content: "";
   position: absolute;
@@ -667,13 +681,14 @@ footer {
 
   .hero,
   .giris-alani {
-    padding: 34px 14px 62px;
+    min-height: 290px;
+    padding: 50px 14px 66px;
   }
 
   main,
   .ana-icerik,
   .konteyner {
-    margin-top: -38px;
+    margin-top: -28px;
     padding: 0 12px;
   }
 

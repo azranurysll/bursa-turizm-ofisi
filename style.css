@@ -744,6 +744,36 @@ input:focus {
   margin: 0;
 }
 
+/* Nazlı sohbet mesajlarının düzenli ve madde madde görünmesi */
+.mesaj {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.87rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.mesaj.bot {
+  background: #ffffff;
+  border: 1px solid var(--kenarlik);
+  border-left: 3px solid var(--yesil-ana);
+  color: var(--yazi-koyu);
+  align-self: flex-start;
+  max-width: 92%;
+}
+
+.mesaj.kullanici {
+  background: var(--yesil-koyu);
+  color: #ffffff;
+  align-self: flex-end;
+  max-width: 85%;
+}
+
+.mesaj strong {
+  color: var(--yesil-koyu);
+}
+
 #bot-hosgeldin {
   position: relative;
   background: #ffffff;

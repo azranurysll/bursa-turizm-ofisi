@@ -182,10 +182,10 @@
 
     harita = L.map("harita", { scrollWheelZoom: false }).setView([40.1836, 29.0609], 13);
 
-    // Daha temiz, modern CartoDB Voyager harita katmanı
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+    // Ücretsiz ve API anahtarı istemeyen OpenStreetMap katmanı
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
-      attribution: "&copy; OpenStreetMap &copy; CARTO"
+      attribution: "&copy; OpenStreetMap contributors"
     }).addTo(harita);
 
     katmanGrubu = L.layerGroup().addTo(harita);
@@ -209,16 +209,17 @@
         L.polyline(coords, {
           color: renk,
           weight: 4,
-          opacity: 0.78,
+          opacity: 0.85,
           dashArray: "8 8"
         }).addTo(katmanGrubu);
       }
 
       g.duraklar.forEach((d, sIdx) => {
         const numara = sIdx + 1;
+        // Önbelleğe takılmaması için inline stilli numaralı pin
         const pinIcon = L.divIcon({
           className: "rota-pin-wrapper",
-          html: `<div class="rota-pin" style="--pin-renk:${renk}">${numara}</div>`,
+          html: `<div style="background:${renk};color:#fff;border:2.5px solid #fff;border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">${numara}</div>`,
           iconSize: [30, 30],
           iconAnchor: [15, 15],
           popupAnchor: [0, -16]
@@ -226,13 +227,13 @@
 
         const ucretMetin = d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`;
         const popupHtml = `
-          <div class="harita-popup">
-            <div class="popup-baslik">${g.gun}. Gün · ${numara}. ${d.ad[aktifDil]}</div>
-            <p class="popup-aciklama">${d.aciklama[aktifDil]}</p>
-            <div class="popup-meta">${d.varis}–${d.cikis} · ${ucretMetin}</div>
-            <div class="popup-linkler">
-              <a href="${googleMapsLinki(d)}" target="_blank" rel="noopener noreferrer">${t.yolTarifi}</a>
-              <a href="${googleBilgiLinki(d)}" target="_blank" rel="noopener noreferrer">${t.googleBilgi}</a>
+          <div class="harita-popup" style="font-family:inherit;">
+            <div class="popup-baslik" style="font-weight:800;color:#0b4628;font-size:0.94rem;margin-bottom:4px;">${g.gun}. Gün · ${numara}. ${d.ad[aktifDil]}</div>
+            <p class="popup-aciklama" style="font-size:0.82rem;color:#1b2a22;margin:0 0 6px;">${d.aciklama[aktifDil]}</p>
+            <div class="popup-meta" style="font-size:0.78rem;color:#55665d;font-weight:600;margin-bottom:8px;">${d.varis}–${d.cikis} · ${ucretMetin}</div>
+            <div class="popup-linkler" style="display:flex;gap:8px;flex-wrap:wrap;">
+              <a href="${googleMapsLinki(d)}" target="_blank" rel="noopener noreferrer" style="font-size:0.76rem;font-weight:700;color:#fff;background:#0f5f37;padding:4px 9px;border-radius:6px;text-decoration:none;">${t.yolTarifi}</a>
+              <a href="${googleBilgiLinki(d)}" target="_blank" rel="noopener noreferrer" style="font-size:0.76rem;font-weight:700;color:#fff;background:#2563eb;padding:4px 9px;border-radius:6px;text-decoration:none;">${t.googleBilgi}</a>
             </div>
           </div>
         `;
@@ -302,7 +303,7 @@
                 <p class="rota-aciklama">${d.aciklama[aktifDil]}</p>
                 <div class="rota-meta">
                   <span>${d.varis}–${d.cikis} (${d.acilis}–${d.kapanis})</span>
-                  <span>${d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl}${t.tlBirim}`}</span>
+                  <span>${d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`}</span>
                   <a href="${googleMapsLinki(d)}" target="_blank" rel="noopener noreferrer">${t.yolTarifi}</a>
                   <a href="${googleBilgiLinki(d)}" target="_blank" rel="noopener noreferrer">${t.googleBilgi}</a>
                 </div>
@@ -320,7 +321,6 @@
       })
       .join("");
 
-    // "Çıkar" butonları
     kapsayici.querySelectorAll(".btn-cikar").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -332,7 +332,6 @@
       });
     });
 
-    // Karta tıklanınca haritada o durağa uç ve popup'ını aç
     kapsayici.querySelectorAll(".rota-kart").forEach((kart) => {
       kart.addEventListener("click", (e) => {
         if (e.target.closest("a") || e.target.closest("button")) return;

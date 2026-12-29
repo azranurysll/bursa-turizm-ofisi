@@ -1,4 +1,4 @@
-// Bursa Turizm Ofisi - Rota Motoru, Gerçekçi Bütçe Kırılımı, Başlangıç/Bitiş, Yer Değiştirme, Ulaşım Detayı & Nazlı Asistan
+// Bursa Turizm Ofisi - Rota Motoru, GPS, Aktarmalı Durak/Hat Detayı, Gerçekçi Bütçe & Nazlı Asistan
 (() => {
   const METINLER = {
     tr: {
@@ -17,6 +17,8 @@
       kopyalandi: "Rota panoya kopyalandı!",
       paylasBaslik: "Bursa Turizm Ofisi Rotam",
       dusunuyor: "Nazlı düşünüyor...",
+      konumum: "Mevcut Konumum (GPS)",
+      gpsHata: "Konum alınamadı. Tarayıcı konum iznini kontrol edin.",
       haritaNot: "Numaralı pinlere veya üstteki duraklara tıklayarak detay görebilirsin",
       ulasimEtiket: {
         az: "Yürüyüş odaklı",
@@ -43,6 +45,8 @@
       kopyalandi: "Itinerary copied to clipboard!",
       paylasBaslik: "My Bursa Tourism Office Itinerary",
       dusunuyor: "Nazlı is thinking...",
+      konumum: "My Location (GPS)",
+      gpsHata: "Could not get location. Check browser permission.",
       haritaNot: "Click numbered pins or stops above for details",
       ulasimEtiket: {
         az: "Walkable",
@@ -75,6 +79,8 @@
   let sonRota = [];
   let cikarilanIds = new Set();
   let markerMap = new Map();
+  let gpsBas = null;
+  let gpsBit = null;
 
   const el = (id) => document.getElementById(id);
 
@@ -109,7 +115,11 @@
     return dt.toISOString().slice(0, 10);
   }
 
-  function mekanBul(id) {
+  function mekanBul(id, tip) {
+    if (id === "__gps__") {
+      if (tip === "bas" && gpsBas) return gpsBas;
+      if (tip === "bit" && gpsBit) return gpsBit;
+    }
     return BURSA_MEKANLAR.find((m) => m.id === id) || BURSA_MEKANLAR[0];
   }
 
@@ -120,16 +130,48 @@
 
     const oncekiBas = basSel.value || "ulu-cami";
     const oncekiBit = bitSel.value || "tophane-saat";
+    const t = METINLER[aktifDil];
 
-    const secenekHtml = BURSA_MEKANLAR
+    const gpsBasOpt = gpsBas ? `<option value="__gps__">📍 ${t.konumum}</option>` : "";
+    const gpsBitOpt = gpsBit ? `<option value="__gps__">📍 ${t.konumum}</option>` : "";
+    const listeHtml = BURSA_MEKANLAR
       .map((m) => `<option value="${m.id}">${m.ad[aktifDil]}</option>`)
       .join("");
 
-    basSel.innerHTML = secenekHtml;
-    bitSel.innerHTML = secenekHtml;
+    basSel.innerHTML = gpsBasOpt + listeHtml;
+    bitSel.innerHTML = gpsBitOpt + listeHtml;
 
-    basSel.value = BURSA_MEKANLAR.some((m) => m.id === oncekiBas) ? oncekiBas : "ulu-cami";
-    bitSel.value = BURSA_MEKANLAR.some((m) => m.id === oncekiBit) ? oncekiBit : "tophane-saat";
+    basSel.value = oncekiBas === "__gps__" && gpsBas ? "__gps__" : (BURSA_MEKANLAR.some((m) => m.id === oncekiBas) ? oncekiBas : "ulu-cami");
+    bitSel.value = oncekiBit === "__gps__" && gpsBit ? "__gps__" : (BURSA_MEKANLAR.some((m) => m.id === oncekiBit) ? oncekiBit : "tophane-saat");
+  }
+
+  function gpsKonumAl(tip) {
+    const t = METINLER[aktifDil];
+    if (!navigator.geolocation) {
+      alert(t.gpsHata);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const nokta = {
+          id: "__gps__",
+          ad: { tr: t.konumum, en: t.konumum },
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude
+        };
+        if (tip === "bas") {
+          gpsBas = nokta;
+        } else {
+          gpsBit = nokta;
+        }
+        baslangicBitisDoldur();
+        const hedef = el(tip === "bas" ? "baslangic-noktasi" : "bitis-noktasi");
+        if (hedef) hedef.value = "__gps__";
+        rotaCalistir();
+      },
+      () => alert(t.gpsHata),
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
   }
 
   function filtreleMekanlar(filtre) {
@@ -158,8 +200,8 @@
       havuz = BURSA_MEKANLAR.filter((m) => !cikarilanIds.has(m.id)).sort((a, b) => a.ucretTl - b.ucretTl);
     }
 
-    const basMekan = mekanBul(filtre.baslangicNoktasi);
-    const bitMekan = mekanBul(filtre.bitisNoktasi);
+    const basMekan = mekanBul(filtre.baslangicNoktasi, "bas");
+    const bitMekan = mekanBul(filtre.bitisNoktasi, "bit");
     const gunSayisi = Math.min(7, Math.max(1, Number(filtre.gunSayisi) || 1));
     const gunLimitSaat = SURE_LIMIT_SAAT[filtre.sure] || 8.5;
     const baslangicDk = saatDakika(filtre.baslangicSaati);
@@ -381,7 +423,6 @@
     }
   }
 
-  // Gerçekçi bütçe hesabı: Mekân + Yeme-İçme/Mola + Ulaşım
   function kpiGuncelle(gunler, filtre) {
     const t = METINLER[aktifDil];
     const tumDuraklar = gunler.flatMap((g) => g.duraklar);
@@ -466,16 +507,35 @@
             const tipMetin = yurunur
               ? (aktifDil === "tr" ? `Yürüyüş (~${km.toFixed(1)} km, ${tahminiDk} dk)` : `Walk (~${km.toFixed(1)} km, ${tahminiDk} min)`)
               : (aktifDil === "tr" ? `Toplu Taşıma (~${km.toFixed(1)} km, ${tahminiDk} dk)` : `Transit (~${km.toFixed(1)} km, ${tahminiDk} min)`);
-            const hatMetin = sonraki.hatBilgi || (aktifDil === "tr" ? "Belediye otobüsü / BursaRay" : "City bus / BursaRay");
+
+            const binisDurak = d.merkezDurak || d.mahalle;
+            const inisDurak = sonraki.merkezDurak || sonraki.mahalle;
+            const hatlar = (sonraki.hatlar && sonraki.hatlar.length > 0) ? sonraki.hatlar.join(", ") : "Belediye Otobüsü / BursaRay";
+            const aktarma = sonraki.aktarmaNotu || "";
+
+            const detayIcerik = yurunur
+              ? (aktifDil === "tr"
+                  ? `<strong>${d.ad.tr} → ${sonraki.ad.tr}</strong><br>Doğrudan yürüme mesafesindedir (~${tahminiDk} dk).`
+                  : `<strong>${d.ad.en} → ${sonraki.ad.en}</strong><br>Direct walking distance (~${tahminiDk} min).`)
+              : (aktifDil === "tr"
+                  ? `<strong>${d.ad.tr} → ${sonraki.ad.tr}</strong><br>
+                     <span><b>Biniş Durağı:</b> ${binisDurak}</span><br>
+                     <span><b>Hat / Metro:</b> ${hatlar}</span><br>
+                     <span><b>İniş Durağı:</b> ${inisDurak}</span><br>
+                     <span><b>Aktarma / Not:</b> ${aktarma}</span>`
+                  : `<strong>${d.ad.en} → ${sonraki.ad.en}</strong><br>
+                     <span><b>Board at:</b> ${binisDurak}</span><br>
+                     <span><b>Line / Metro:</b> ${hatlar}</span><br>
+                     <span><b>Get off at:</b> ${inisDurak}</span><br>
+                     <span><b>Transfer / Note:</b> ${aktarma}</span>`);
 
             parcalar.push(`
               <div class="ulasim-baglanti" style="display:flex;flex-direction:column;align-items:center;margin:-4px 0 8px;">
                 <button type="button" class="ulasim-btn" data-hedef="${detayId}" style="background:#f0f9f4;border:1px dashed #146c43;color:#0b4628;border-radius:999px;padding:6px 14px;font-size:0.82rem;font-weight:700;cursor:pointer;">
                   ${ikon} ${tipMetin} · ${aktifDil === "tr" ? "Detay" : "Details"} ▾
                 </button>
-                <div class="ulasim-detay" id="${detayId}" style="display:none;width:100%;margin-top:6px;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-left:3px solid #146c43;border-radius:10px;font-size:0.83rem;color:#1e293b;">
-                  <strong>${d.ad[aktifDil]} → ${sonraki.ad[aktifDil]}</strong><br>
-                  <span>${yurunur ? (aktifDil === "tr" ? "Yürüme mesafesinde, doğrudan geçebilirsiniz." : "Within walking distance.") : (aktifDil === "tr" ? `Önerilen Hat / Planlanan Sefer: ${hatMetin}` : `Suggested Line: ${hatMetin}`)}</span><br>
+                <div class="ulasim-detay" id="${detayId}" style="display:none;width:100%;margin-top:6px;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-left:3px solid #146c43;border-radius:10px;font-size:0.83rem;color:#1e293b;line-height:1.5;">
+                  ${detayIcerik}<br>
                   <a href="${ikiDurakGoogleMaps(d, sonraki, mod)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;color:#0f5f37;font-weight:700;text-decoration:underline;">${aktifDil === "tr" ? "Google Maps'te Bu Geçişi Gör ↗" : "Open This Leg on Google Maps ↗"}</a>
                 </div>
               </div>
@@ -492,15 +552,13 @@
       })
       .join("");
 
-    // Inline display ile kesin aç/kapa
     kapsayici.querySelectorAll(".ulasim-btn").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
         const hedef = el(btn.dataset.hedef);
         if (!hedef) return;
-        const acikMi = hedef.style.display === "block";
-        hedef.style.display = acikMi ? "none" : "block";
+        hedef.style.display = hedef.style.display === "block" ? "none" : "block";
       });
     });
 
@@ -605,13 +663,13 @@
     }
     if (q.includes("cumalıkızık") || q.includes("cumalikizik")) {
       return aktifDil === "tr"
-        ? "Cumalıkızık için 08:30–11:00 arası kahvaltı en ideal zamandır. Toplu taşıma veya taksiyle ulaşabilirsin."
-        : "Cumalıkızık is best visited between 08:30–11:00 for breakfast via transit or cab.";
+        ? "Cumalıkızık için 08:30–11:00 arası kahvaltı en ideal zamandır. BursaRay ile Cumalıkızık-Değirmenönü'nde inip dolmuşa aktarma yapabilirsin."
+        : "Cumalıkızık is best visited between 08:30–11:00. Take BursaRay to Cumalıkızık-Değirmenönü and transfer to a minibus.";
     }
     if (q.includes("teleferik") || q.includes("cable car") || q.includes("uludağ")) {
       return aktifDil === "tr"
-        ? "Bursa Teleferik genelde 08:30–19:30 çalışır; hava durumuna göre günün ilk yarısını seçmeni öneririm."
-        : "Bursa Cable Car usually runs 08:30–19:30; morning slots are best depending on weather.";
+        ? "Bursa Teleferik genelde 08:30–19:30 çalışır; 1C, 94 veya 38B otobüsleriyle Teferrüç durağına ulaşabilirsin."
+        : "Bursa Cable Car usually runs 08:30–19:30; take bus 1C, 94, or 38B to Teferrüç.";
     }
     return METINLER[aktifDil].nazliVarsayilan;
   }
@@ -787,6 +845,8 @@
   function olaylariBagla() {
     el("btn-tr")?.addEventListener("click", () => dilAyarla("tr"));
     el("btn-en")?.addEventListener("click", () => dilAyarla("en"));
+    el("btn-gps-bas")?.addEventListener("click", () => gpsKonumAl("bas"));
+    el("btn-gps-bit")?.addEventListener("click", () => gpsKonumAl("bit"));
     el("btn-rota")?.addEventListener("click", () => {
       cikarilanIds.clear();
       rotaCalistir();

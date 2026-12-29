@@ -1,4 +1,4 @@
-// Bursa Turizm Ofisi - Rota Motoru, Leaflet Haritası & Nazlı Asistan (Gemini API Entegreli)
+// Bursa Turizm Ofisi - Rota Motoru, İnteraktif Leaflet Haritası & Nazlı Asistan (Gemini API Entegreli)
 (() => {
   const METINLER = {
     tr: {
@@ -15,6 +15,7 @@
       kopyalandi: "Rota panoya kopyalandı!",
       paylasBaslik: "Bursa Turizm Ofisi Rotam",
       dusunuyor: "Nazlı düşünüyor...",
+      haritaNot: "Numaralı pinlere veya üstteki duraklara tıklayarak detay görebilirsin",
       ulasimEtiket: {
         az: "Yürüyüş odaklı",
         orta: "Kısa mesafe",
@@ -43,6 +44,7 @@
       kopyalandi: "Itinerary copied to clipboard!",
       paylasBaslik: "My Bursa Tourism Office Itinerary",
       dusunuyor: "Nazlı is thinking...",
+      haritaNot: "Click numbered pins or stops above for details",
       ulasimEtiket: {
         az: "Walkable",
         orta: "Short hops",
@@ -78,6 +80,7 @@
   let katmanGrubu = null;
   let sonRota = [];
   let cikarilanIds = new Set();
+  let markerMap = new Map();
 
   const el = (id) => document.getElementById(id);
 
@@ -161,13 +164,11 @@
     return gunler;
   }
 
-  // Koordinat yerine doğrudan mekânın tam adını + "Bursa" göndererek resmi pini açar
   function googleMapsLinki(mekan) {
     const yerAdi = `${mekan.ad[aktifDil]} Bursa`;
     return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(yerAdi)}&travelmode=${mekan.googleMod}`;
   }
 
-  // Wikipedia yerine doğrudan Google araması / bilgi kartı açar
   function googleBilgiLinki(mekan) {
     const sorgu = aktifDil === "tr"
       ? `${mekan.ad.tr} Bursa tarihçesi ziyaret bilgileri`
@@ -179,10 +180,12 @@
     const container = el("harita");
     if (!container || typeof L === "undefined") return;
 
-    harita = L.map("harita").setView([40.1836, 29.0609], 12);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    harita = L.map("harita", { scrollWheelZoom: false }).setView([40.1836, 29.0609], 13);
+
+    // Daha temiz, modern CartoDB Voyager harita katmanı
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
       maxZoom: 19,
-      attribution: "&copy; OpenStreetMap contributors"
+      attribution: "&copy; OpenStreetMap &copy; CARTO"
     }).addTo(harita);
 
     katmanGrubu = L.layerGroup().addTo(harita);
@@ -191,36 +194,67 @@
   function haritaGuncelle(gunler) {
     if (!harita || !katmanGrubu) return;
     katmanGrubu.clearLayers();
+    markerMap.clear();
 
-    const renkler = ["#0f766e", "#2563eb", "#d97706", "#dc2626", "#7c3aed", "#059669", "#db2777"];
+    const renkler = ["#0f5f37", "#2563eb", "#d97706", "#dc2626", "#7c3aed", "#059669", "#db2777"];
     const tumNoktalar = [];
+    const t = METINLER[aktifDil];
 
     gunler.forEach((g, idx) => {
       const renk = renkler[idx % renkler.length];
       const coords = g.duraklar.map((d) => [d.lat, d.lng]);
       tumNoktalar.push(...coords);
 
-      g.duraklar.forEach((d, sIdx) => {
-        const marker = L.circleMarker([d.lat, d.lng], {
-          radius: 9,
-          fillColor: renk,
-          color: "#ffffff",
-          weight: 2,
-          fillOpacity: 0.95
-        }).addTo(katmanGrubu);
-
-        marker.bindPopup(
-          `<strong>${g.gun}.${sIdx + 1} ${d.ad[aktifDil]}</strong><br/>${d.varis} - ${d.cikis} · ${d.ucretTl} ${METINLER[aktifDil].tlBirim}`
-        );
-      });
-
       if (coords.length > 1) {
-        L.polyline(coords, { color: renk, weight: 3.5, opacity: 0.85, dashArray: "6 6" }).addTo(katmanGrubu);
+        L.polyline(coords, {
+          color: renk,
+          weight: 4,
+          opacity: 0.78,
+          dashArray: "8 8"
+        }).addTo(katmanGrubu);
       }
+
+      g.duraklar.forEach((d, sIdx) => {
+        const numara = sIdx + 1;
+        const pinIcon = L.divIcon({
+          className: "rota-pin-wrapper",
+          html: `<div class="rota-pin" style="--pin-renk:${renk}">${numara}</div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+          popupAnchor: [0, -16]
+        });
+
+        const ucretMetin = d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`;
+        const popupHtml = `
+          <div class="harita-popup">
+            <div class="popup-baslik">${g.gun}. Gün · ${numara}. ${d.ad[aktifDil]}</div>
+            <p class="popup-aciklama">${d.aciklama[aktifDil]}</p>
+            <div class="popup-meta">${d.varis}–${d.cikis} · ${ucretMetin}</div>
+            <div class="popup-linkler">
+              <a href="${googleMapsLinki(d)}" target="_blank" rel="noopener noreferrer">${t.yolTarifi}</a>
+              <a href="${googleBilgiLinki(d)}" target="_blank" rel="noopener noreferrer">${t.googleBilgi}</a>
+            </div>
+          </div>
+        `;
+
+        const marker = L.marker([d.lat, d.lng], { icon: pinIcon }).addTo(katmanGrubu);
+        marker.bindPopup(popupHtml, { maxWidth: 260 });
+        markerMap.set(`${g.gun}-${d.id}`, marker);
+      });
     });
 
     if (tumNoktalar.length > 0) {
-      harita.fitBounds(tumNoktalar, { padding: [32, 32] });
+      harita.fitBounds(tumNoktalar, { padding: [40, 40] });
+    }
+  }
+
+  function duragaOdaklan(gun, id, lat, lng) {
+    if (!harita) return;
+    el("harita")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    harita.flyTo([lat, lng], 15, { duration: 0.9 });
+    const marker = markerMap.get(`${gun}-${id}`);
+    if (marker) {
+      setTimeout(() => marker.openPopup(), 550);
     }
   }
 
@@ -259,7 +293,7 @@
             const rozetSinif = d.acikDurum ? "durum-acik" : "durum-kapali";
             const rozetMetin = d.acikDurum ? t.acik : t.kapali;
             return `
-              <article class="rota-kart">
+              <article class="rota-kart" data-gun="${g.gun}" data-id="${d.id}" data-lat="${d.lat}" data-lng="${d.lng}">
                 <div class="rota-ust">
                   <strong>${i + 1}. ${d.ad[aktifDil]}</strong>
                   <span class="durum-rozet ${rozetSinif}">${rozetMetin}</span>
@@ -268,7 +302,7 @@
                 <p class="rota-aciklama">${d.aciklama[aktifDil]}</p>
                 <div class="rota-meta">
                   <span>${d.varis}–${d.cikis} (${d.acilis}–${d.kapanis})</span>
-                  <span>${d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`}</span>
+                  <span>${d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl}${t.tlBirim}`}</span>
                   <a href="${googleMapsLinki(d)}" target="_blank" rel="noopener noreferrer">${t.yolTarifi}</a>
                   <a href="${googleBilgiLinki(d)}" target="_blank" rel="noopener noreferrer">${t.googleBilgi}</a>
                 </div>
@@ -286,13 +320,28 @@
       })
       .join("");
 
-    // "Çıkar" butonlarına tıklama olayı bağla
+    // "Çıkar" butonları
     kapsayici.querySelectorAll(".btn-cikar").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
         const id = btn.dataset.id;
         if (id) {
           cikarilanIds.add(id);
           rotaCalistir();
+        }
+      });
+    });
+
+    // Karta tıklanınca haritada o durağa uç ve popup'ını aç
+    kapsayici.querySelectorAll(".rota-kart").forEach((kart) => {
+      kart.addEventListener("click", (e) => {
+        if (e.target.closest("a") || e.target.closest("button")) return;
+        const gun = Number(kart.dataset.gun);
+        const id = kart.dataset.id;
+        const lat = Number(kart.dataset.lat);
+        const lng = Number(kart.dataset.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          duragaOdaklan(gun, id, lat, lng);
         }
       });
     });
@@ -439,7 +488,7 @@
       "kpi-lbl-butce": "Tahmini Bütçe",
       "kpi-lbl-ulasim": "Ulaşım Tipi",
       "harita-baslik": "Canlı Rota Haritası",
-      "harita-not": "OpenStreetMap üzerinde rota noktaları",
+      "harita-not": "Numaralı pinlere veya üstteki duraklara tıklayarak detay görebilirsin",
       "sohbet-baslik": "Danışmana Sor",
       "btn-gonder": "Gönder",
       "rota-baslik": "Önerilen Bursa Rotası",
@@ -481,7 +530,7 @@
       "kpi-lbl-butce": "Estimated Budget",
       "kpi-lbl-ulasim": "Transport Type",
       "harita-baslik": "Live Route Map",
-      "harita-not": "Route stops on OpenStreetMap",
+      "harita-not": "Click numbered pins or stops above for details",
       "sohbet-baslik": "Ask the Assistant",
       "btn-gonder": "Send",
       "rota-baslik": "Recommended Bursa Route",

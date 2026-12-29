@@ -464,7 +464,11 @@
   function olaylariBagla() {
     el("btn-tr")?.addEventListener("click", () => dilAyarla("tr"));
     el("btn-en")?.addEventListener("click", () => dilAyarla("en"));
-    el("btn-rota")?.addEventListener("click", rotaCalistir);
+     el("btn-rota")?.addEventListener("click", () => {
+      rotaCalistir();
+      el("rota-baslik")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
 
     ["sure", "gun-sayisi", "butce", "ilgi", "mesafe", "baslangic-saati"].forEach((id) => {
       el(id)?.addEventListener("change", rotaCalistir);

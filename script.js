@@ -1,4 +1,4 @@
-// Bursa Turizm Ofisi - Rota Motoru, Başlangıç/Bitiş Optimizasyonu, Yer Değiştirme, Ulaşım Simgesi & Nazlı Asistan
+// Bursa Turizm Ofisi - Rota Motoru, Gerçekçi Bütçe Kırılımı, Başlangıç/Bitiş, Yer Değiştirme, Ulaşım Detayı & Nazlı Asistan
 (() => {
   const METINLER = {
     tr: {
@@ -141,8 +141,7 @@
         if (filtre.ilgi !== "hepsi" && m.kategori !== filtre.ilgi) return false;
         if (filtre.butce === "ucretsiz" && m.ucretTl > 0) return false;
         if (filtre.butce === "az" && m.ucretTl > 500) return false;
-        if (filtre.butce === "orta" && m.ucretTl > 900) return false;
-        if (filtre.butce === "yuksek" && m.ucretTl > 2000) return false;
+        if (filtre.butce === "orta" && m.ucretTl > 1000) return false;
         return true;
       })
       .sort((a, b) => {
@@ -382,16 +381,35 @@
     }
   }
 
+  // Gerçekçi bütçe hesabı: Mekân + Yeme-İçme/Mola + Ulaşım
   function kpiGuncelle(gunler, filtre) {
     const t = METINLER[aktifDil];
     const tumDuraklar = gunler.flatMap((g) => g.duraklar);
     const toplamSaat = tumDuraklar.reduce((acc, d) => acc + d.sureSaat, 0);
-    const toplamUcret = tumDuraklar.reduce((acc, d) => acc + d.ucretTl, 0);
+    const mekanUcret = tumDuraklar.reduce((acc, d) => acc + d.ucretTl, 0);
+    const gunSayisi = Math.max(1, gunler.length);
+
+    let yemekMola = 0;
+    let ulasimUcret = 0;
+
+    if (filtre.butce !== "ucretsiz") {
+      yemekMola = filtre.butce === "az" ? 350 * gunSayisi : filtre.butce === "orta" ? 950 * gunSayisi : 1500 * gunSayisi;
+      ulasimUcret = filtre.mesafe === "az" ? 0 : filtre.mesafe === "arac" ? 450 * gunSayisi : 120 * gunSayisi;
+    }
+
+    const genelToplam = mekanUcret + yemekMola + ulasimUcret;
 
     if (el("kpi-durak")) el("kpi-durak").textContent = `${tumDuraklar.length} ${t.durakBirim}`;
     if (el("kpi-sure")) el("kpi-sure").textContent = `${toplamSaat.toFixed(1)} ${t.saatBirim}`;
     if (el("kpi-butce")) {
-      el("kpi-butce").textContent = filtre.butce === "ucretsiz" ? `0 ${t.tlBirim}` : `${toplamUcret} ${t.tlBirim}`;
+      if (filtre.butce === "ucretsiz") {
+        el("kpi-butce").textContent = `0 ${t.tlBirim}`;
+      } else {
+        const kirilim = aktifDil === "tr"
+          ? `Mekân ${mekanUcret} + Yemek ${yemekMola} + Ulaşım ${ulasimUcret}`
+          : `Entry ${mekanUcret} + Food ${yemekMola} + Transit ${ulasimUcret}`;
+        el("kpi-butce").innerHTML = `${genelToplam} ${t.tlBirim}<div style="font-size:0.72rem;font-weight:500;color:#55665d;margin-top:2px;">${kirilim}</div>`;
+      }
     }
     if (el("kpi-ulasim")) el("kpi-ulasim").textContent = t.ulasimEtiket[filtre.mesafe] || filtre.mesafe;
   }
@@ -415,16 +433,16 @@
         g.duraklar.forEach((d, i) => {
           const rozetSinif = d.acikDurum ? "durum-acik" : "durum-kapali";
           const rozetMetin = d.acikDurum ? t.acik : t.kapali;
-          const yukariDisabled = i === 0 ? "disabled style='opacity:0.4;cursor:default;" + okStil.slice(0) + "'" : `style="${okStil}"`;
-          const asagiDisabled = i === g.duraklar.length - 1 ? "disabled style='opacity:0.4;cursor:default;" + okStil.slice(0) + "'" : `style="${okStil}"`;
+          const yukariStil = i === 0 ? `disabled style="opacity:0.4;cursor:default;${okStil}"` : `style="${okStil}"`;
+          const asagiStil = i === g.duraklar.length - 1 ? `disabled style="opacity:0.4;cursor:default;${okStil}"` : `style="${okStil}"`;
 
           parcalar.push(`
             <article class="rota-kart" data-gun="${g.gun}" data-id="${d.id}" data-lat="${d.lat}" data-lng="${d.lng}">
               <div class="rota-ust" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
                 <strong>${i + 1}. ${d.ad[aktifDil]}</strong>
                 <span class="durum-rozet ${rozetSinif}">${rozetMetin}</span>
-                <button type="button" class="btn-sirala" data-gun="${g.gun}" data-idx="${i}" data-yon="-1" title="${t.yukari}" ${yukariDisabled}>↑</button>
-                <button type="button" class="btn-sirala" data-gun="${g.gun}" data-idx="${i}" data-yon="1" title="${t.asagi}" ${asagiDisabled}>↓</button>
+                <button type="button" class="btn-sirala" data-gun="${g.gun}" data-idx="${i}" data-yon="-1" title="${t.yukari}" ${yukariStil}>↑</button>
+                <button type="button" class="btn-sirala" data-gun="${g.gun}" data-idx="${i}" data-yon="1" title="${t.asagi}" ${asagiStil}>↓</button>
                 <button type="button" class="btn-cikar" data-id="${d.id}">${t.cikar}</button>
               </div>
               <p class="rota-aciklama">${d.aciklama[aktifDil]}</p>
@@ -451,14 +469,14 @@
             const hatMetin = sonraki.hatBilgi || (aktifDil === "tr" ? "Belediye otobüsü / BursaRay" : "City bus / BursaRay");
 
             parcalar.push(`
-              <div class="ulasim-baglanti">
-                <button type="button" class="ulasim-btn" data-hedef="${detayId}">
-                  ${ikon} ${tipMetin} ▾
+              <div class="ulasim-baglanti" style="display:flex;flex-direction:column;align-items:center;margin:-4px 0 8px;">
+                <button type="button" class="ulasim-btn" data-hedef="${detayId}" style="background:#f0f9f4;border:1px dashed #146c43;color:#0b4628;border-radius:999px;padding:6px 14px;font-size:0.82rem;font-weight:700;cursor:pointer;">
+                  ${ikon} ${tipMetin} · ${aktifDil === "tr" ? "Detay" : "Details"} ▾
                 </button>
-                <div class="ulasim-detay" id="${detayId}">
+                <div class="ulasim-detay" id="${detayId}" style="display:none;width:100%;margin-top:6px;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-left:3px solid #146c43;border-radius:10px;font-size:0.83rem;color:#1e293b;">
                   <strong>${d.ad[aktifDil]} → ${sonraki.ad[aktifDil]}</strong><br>
                   <span>${yurunur ? (aktifDil === "tr" ? "Yürüme mesafesinde, doğrudan geçebilirsiniz." : "Within walking distance.") : (aktifDil === "tr" ? `Önerilen Hat / Planlanan Sefer: ${hatMetin}` : `Suggested Line: ${hatMetin}`)}</span><br>
-                  <a href="${ikiDurakGoogleMaps(d, sonraki, mod)}" target="_blank" rel="noopener noreferrer">${aktifDil === "tr" ? "Google Maps'te Bu Geçişi Gör ↗" : "Open This Leg on Google Maps ↗"}</a>
+                  <a href="${ikiDurakGoogleMaps(d, sonraki, mod)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;color:#0f5f37;font-weight:700;text-decoration:underline;">${aktifDil === "tr" ? "Google Maps'te Bu Geçişi Gör ↗" : "Open This Leg on Google Maps ↗"}</a>
                 </div>
               </div>
             `);
@@ -474,6 +492,18 @@
       })
       .join("");
 
+    // Inline display ile kesin aç/kapa
+    kapsayici.querySelectorAll(".ulasim-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const hedef = el(btn.dataset.hedef);
+        if (!hedef) return;
+        const acikMi = hedef.style.display === "block";
+        hedef.style.display = acikMi ? "none" : "block";
+      });
+    });
+
     kapsayici.querySelectorAll(".btn-sirala").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -481,14 +511,6 @@
         const idx = Number(btn.dataset.idx);
         const yon = Number(btn.dataset.yon);
         durakYerDegistir(gunNo, idx, yon);
-      });
-    });
-
-    kapsayici.querySelectorAll(".ulasim-btn").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const hedef = el(btn.dataset.hedef);
-        hedef?.classList.toggle("acik");
       });
     });
 

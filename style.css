@@ -713,6 +713,18 @@ footer {
 }
 
 /* =========================================
+   BİLGİSAYAR VE PROJEKSİYON EKRANLARI
+   ========================================= */
+
+@media (min-width: 1024px) {
+  .hero,
+  .giris-alani {
+    min-height: 540px;
+    padding: 90px 24px 110px;
+  }
+}
+
+/* =========================================
    HAREKET HASSASİYETİ OLAN KULLANICILAR İÇİN
    ========================================= */
 

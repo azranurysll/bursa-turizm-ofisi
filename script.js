@@ -413,15 +413,18 @@
     });
   }
 
-  function filtreOku() {
+ function filtreOku() {
+    const bugunISO = new Date().toISOString().slice(0, 10);
     return {
       sure: el("sure")?.value || "tam",
       gunSayisi: Number(el("gun-sayisi")?.value || 1),
       butce: el("butce")?.value || "orta",
       ilgi: el("ilgi")?.value || "hepsi",
       mesafe: el("mesafe")?.value || "az",
-      baslangicSaati: el("baslangic-saati")?.value || "09:00"
+      baslangicSaati: el("baslangic-saati")?.value || "09:00",
+      baslangicTarihi: el("baslangic-tarihi")?.value || bugunISO
     };
+  }
   }
 
   function rotaCalistir() {

@@ -642,7 +642,32 @@ function filtreOku() {
       const metin = aktifDil === "en" ? btn.dataset.soruEn : btn.dataset.soruTr;
       if (metin) btn.textContent = metin;
     });
+const butceSelect = el("butce");
+    if (butceSelect) {
+      const onceki = butceSelect.value || "orta";
+      const secenekler = aktifDil === "en"
+        ? [
+            ["ucretsiz", "Free Only (0 TRY)"],
+            ["az", "Low (0–150 TRY)"],
+            ["orta", "Medium (0–350 TRY)"],
+            ["yuksek", "High (0–750 TRY)"],
+            ["serbest", "Unlimited (Flexible)"]
+          ]
+        : [
+            ["ucretsiz", "Sadece Ücretsiz (0 TL)"],
+            ["az", "Az (0–150 TL)"],
+            ["orta", "Orta (0–350 TL)"],
+            ["yuksek", "Yüksek (0–750 TL)"],
+            ["serbest", "Sınırsız (Fark Etmez)"]
+          ];
 
+      butceSelect.innerHTML = secenekler
+        .map(([value, label]) => `<option value="${value}">${label}</option>`)
+        .join("");
+
+      const gecerli = secenekler.some(([value]) => value === onceki);
+      butceSelect.value = gecerli ? onceki : "orta";
+    }
     rotaCalistir();
   }
 

@@ -95,7 +95,7 @@ const BURSA_MEKANLAR = [
     ad: { tr: "Tophane Saat Kulesi & Panorama", en: "Tophane Clock Tower & Viewpoint" },
     kategori: "tarih",
     lat: 40.1833,
-    lng: "29.0574",
+    lng: 29.0574,
     acilis: "00:00",
     kapanis: "23:59",
     sureSaat: 1.0,
@@ -253,7 +253,7 @@ const BURSA_MEKANLAR = [
     }
   },
   {
-    id: "mudanya-mütareke",
+    id: "mudanya-mutareke",
     ad: { tr: "Mudanya Sahili & Mütareke Evi", en: "Mudanya Coast & Armistice House" },
     kategori: "doga",
     lat: 40.3758,

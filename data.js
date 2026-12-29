@@ -1,4 +1,4 @@
-// Bursa Turizm Ofisi - Mekân Veritabanı (2027 Fiyatlar, Hat & Durak Detayları)
+// Bursa Turizm Ofisi - Mekân Veritabanı (2027 Fiyatlar & Güvenli Ulaşım Yönlendirmesi)
 const BURSA_MEKANLAR = [
   {
     id: "ulu-cami",
@@ -14,7 +14,7 @@ const BURSA_MEKANLAR = [
     googleMod: "walking",
     merkezDurak: "Şehreküstü (BursaRay) / Ulu Cami (T1)",
     hatlar: ["BursaRay (Şehreküstü)", "T1 Tramvay (Ulu Cami)"],
-    aktarmaNotu: "BursaRay Şehreküstü istasyonunda inip 5 dk yürüyerek ulaşabilirsiniz.",
+    aktarmaNotu: "BursaRay Şehreküstü istasyonunda inip kısa yürüyüşle ulaşabilirsiniz. Güncel otobüs hatları için Google Maps veya BURULAŞ uygulamasını kontrol edin.",
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Yıldırım Bayezid tarafından yaptırılan 20 kubbeli anıtsal Osmanlı eseri ve hat sanatı koleksiyonu.",
@@ -35,7 +35,7 @@ const BURSA_MEKANLAR = [
     googleMod: "walking",
     merkezDurak: "Şehreküstü (BursaRay) / Heykel (T1)",
     hatlar: ["BursaRay (Şehreküstü)", "T1 Tramvay (Heykel)"],
-    aktarmaNotu: "Ulu Cami çıkışından 2 dk yürüyüş; Şehreküstü istasyonundan 6 dk yürüyüş.",
+    aktarmaNotu: "Ulu Cami çıkışından yürüme mesafesindedir. Güncel otobüs hatları için Google Maps veya BURULAŞ uygulamasını kontrol edin.",
     mahalle: "Osmangazi",
     aciklama: {
       tr: "İpek kumaşlar, şallar ve avludaki çay ocaklarıyla Bursa'nın kalbi.",
@@ -54,9 +54,9 @@ const BURSA_MEKANLAR = [
     ucretTl: 0,
     ulasim: "orta",
     googleMod: "walking",
-    merkezDurak: "Yeşil (B16 / B17 / 38B)",
-    hatlar: ["B16", "B17", "38B"],
-    aktarmaNotu: "Heykel/Ulu Cami durağından B16 veya 38B otobüsüne binip Yeşil durağında inin (10 dk).",
+    merkezDurak: "Yeşil Bölgesi",
+    hatlar: ["Güncel hat için Google Maps / BURULAŞ"],
+    aktarmaNotu: "Heykel/Merkez yönünden yürüyüş veya toplu taşımayla ulaşabilirsiniz. Güncel otobüs hatları ve saatler için alttaki Google Maps bağlantısını kullanın.",
     mahalle: "Yeşil",
     aciklama: {
       tr: "Turkuaz İznik çinileriyle bezeli türbe ve panoramik şehir manzarası.",
@@ -76,8 +76,8 @@ const BURSA_MEKANLAR = [
     ulasim: "toplu",
     googleMod: "transit",
     merkezDurak: "Cumalıkızık-Değirmenönü (BursaRay)",
-    hatlar: ["BursaRay (Kestel Hattı)", "Cumalıkızık Dolmuşu"],
-    aktarmaNotu: "BursaRay ile Cumalıkızık-Değirmenönü istasyonuna gidin, çıkıştan dolmuşa aktarma yapın (her 15 dk).",
+    hatlar: ["BursaRay (Kestel yönü)", "Aktarma: Dolmuş / Otobüs"],
+    aktarmaNotu: "BursaRay ile Cumalıkızık-Değirmenönü istasyonuna gidip köy yönlü aktarma kullanabilirsiniz. Güncel hat ve saatler için Google Maps veya BURULAŞ'ı kontrol edin.",
     mahalle: "Yıldırım",
     aciklama: {
       tr: "UNESCO miras listesindeki 700 yıllık Osmanlı köyü, Arnavut kaldırımları ve kahvaltı sofraları.",
@@ -96,9 +96,9 @@ const BURSA_MEKANLAR = [
     ucretTl: 1200,
     ulasim: "toplu",
     googleMod: "transit",
-    merkezDurak: "Teferrüç Teleferik Durağı",
-    hatlar: ["1C", "94", "38B"],
-    aktarmaNotu: "Heykel/Şehreküstü'den 1C veya 94 otobüsüne binip Teferrüç Teleferik durağında inin (15–20 dk).",
+    merkezDurak: "Teferrüç İstasyonu",
+    hatlar: ["Güncel hat için Google Maps / BURULAŞ"],
+    aktarmaNotu: "Merkezden Teferrüç Teleferik İstasyonu'na giden güncel otobüs hatları ve saatler için alttaki Google Maps bağlantısını veya BURULAŞ uygulamasını kontrol edin.",
     mahalle: "Teferrüç",
     aciklama: {
       tr: "Orman denizinin üzerinden Sarıalan ve Oteller Bölgesi'ne uzanan teleferik hattı.",
@@ -119,7 +119,7 @@ const BURSA_MEKANLAR = [
     googleMod: "walking",
     merkezDurak: "Osmangazi (BursaRay) / Tophane (T1)",
     hatlar: ["BursaRay (Osmangazi)", "T1 Tramvay (Tophane)"],
-    aktarmaNotu: "Osmangazi istasyonundan 10 dk yürüyüş veya T1 ile Tophane durağında inip 4 dk yokuş yukarı yürüyün.",
+    aktarmaNotu: "Osmangazi istasyonundan veya Ulu Cami'den yürüyerek ulaşabilirsiniz. Güncel otobüs hatları için Google Maps veya BURULAŞ uygulamasını kontrol edin.",
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Osman Gazi ve Orhan Gazi türbeleriyle Bursa ovasına bakan seyir terası.",
@@ -138,9 +138,9 @@ const BURSA_MEKANLAR = [
     ucretTl: 0,
     ulasim: "orta",
     googleMod: "transit",
-    merkezDurak: "Emirsultan (B25 / B16)",
-    hatlar: ["B25", "B16"],
-    aktarmaNotu: "Yeşil veya Heykel'den B25/B16 otobüsüne binip Emirsultan durağında inin (her 15 dk).",
+    merkezDurak: "Emirsultan Bölgesi",
+    hatlar: ["Güncel hat için Google Maps / BURULAŞ"],
+    aktarmaNotu: "Yeşil veya Merkez yönünden toplu taşımayla ulaşabilirsiniz. Güncel otobüs hatları ve saatler için alttaki Google Maps bağlantısını kullanın.",
     mahalle: "Emirsultan",
     aciklama: {
       tr: "Tarihi çarşı dokusu ve huzurlu avlusuyla kentin simge duraklarından.",
@@ -160,8 +160,8 @@ const BURSA_MEKANLAR = [
     ulasim: "az",
     googleMod: "walking",
     merkezDurak: "Kayhan (T1) / Heykel",
-    hatlar: ["T1 Tramvay (Kayhan)", "B16"],
-    aktarmaNotu: "Heykel'den 8 dk yürüyüş veya T1 tramvayı ile Kayhan durağında inin.",
+    hatlar: ["T1 Tramvay (Kayhan)"],
+    aktarmaNotu: "Heykel'den yürüme mesafesindedir veya T1 tramvayı ile Kayhan durağında inebilirsiniz.",
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Dünyadaki nadir kapalı çarşılı köprülerden biri; cam, çini ve el sanatları atölyeleri.",
@@ -182,7 +182,7 @@ const BURSA_MEKANLAR = [
     googleMod: "walking",
     merkezDurak: "Şehreküstü (BursaRay)",
     hatlar: ["BursaRay (Şehreküstü)", "T1 Tramvay"],
-    aktarmaNotu: "Şehreküstü istasyonundan 4 dk yürüyüşle doğrudan çarşı girişine ulaşırsınız.",
+    aktarmaNotu: "Şehreküstü istasyonundan kısa yürüyüşle çarşı girişine ulaşabilirsiniz.",
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Kestane şekeri, havlu, baharat ve el dövmesi bakır alışverişi için ideal.",
@@ -201,9 +201,9 @@ const BURSA_MEKANLAR = [
     ucretTl: 200,
     ulasim: "arac",
     googleMod: "driving",
-    merkezDurak: "Botanik Park (15 / 15B / 96)",
-    hatlar: ["15", "15B", "96"],
-    aktarmaNotu: "Osmangazi/Merkez'den 15 veya 15B otobüsüne binip Botanik Park durağında inin (20 dk).",
+    merkezDurak: "Botanik Park Bölgesi",
+    hatlar: ["Güncel hat için Google Maps / BURULAŞ"],
+    aktarmaNotu: "Merkezden Botanik Park yönüne giden güncel otobüs hatları ve saatler için alttaki Google Maps bağlantısını veya BURULAŞ uygulamasını kontrol edin.",
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Göletleri, tematik bahçeleri ve yürüyüş yollarıyla geniş şehir parkı.",
@@ -222,9 +222,9 @@ const BURSA_MEKANLAR = [
     ucretTl: 450,
     ulasim: "toplu",
     googleMod: "driving",
-    merkezDurak: "İnkaya Çınarı (B29 / 1C)",
-    hatlar: ["B29", "1C"],
-    aktarmaNotu: "Heykel'den B29 veya Çekirge yönlü otobüse binip İnkaya Çınarı durağında inin (her 20 dk).",
+    merkezDurak: "İnkaya Çınarı",
+    hatlar: ["Güncel hat için Google Maps / BURULAŞ"],
+    aktarmaNotu: "Çekirge/Uludağ yolu yönüne giden güncel otobüs hatları ve saatler için alttaki Google Maps bağlantısını veya BURULAŞ uygulamasını kontrol edin.",
     mahalle: "Osmangazi",
     aciklama: {
       tr: "600 yılı aşkın yaşıyla gölgesinde çay ve gözleme molası verebileceğin anıt ağaç.",
@@ -243,9 +243,9 @@ const BURSA_MEKANLAR = [
     ucretTl: 700,
     ulasim: "arac",
     googleMod: "driving",
-    merkezDurak: "Üniversite (BursaRay) → 5G Otobüs",
-    hatlar: ["BursaRay (Üniversite Hattı)", "5G", "5G-A"],
-    aktarmaNotu: "BursaRay ile Üniversite son durağa gidin, çıkıştan 5G otobüsüne aktarma yapıp Gölyazı'da inin (her 45 dk).",
+    merkezDurak: "Üniversite (BursaRay) + Otobüs Aktarması",
+    hatlar: ["BursaRay (Üniversite yönü)", "Güncel otobüs için Google Maps / BURULAŞ"],
+    aktarmaNotu: "BursaRay ile Üniversite yönüne gidip Gölyazı yönlü otobüs aktarması yapabilirsiniz. Güncel hat ve saatler için Google Maps veya BURULAŞ'ı kontrol edin.",
     mahalle: "Nilüfer",
     aciklama: {
       tr: "Uluabat Gölü kıyısında balıkçı tekneleri, Ağlayan Çınar ve gün batımı manzarası.",
@@ -264,9 +264,9 @@ const BURSA_MEKANLAR = [
     ucretTl: 0,
     ulasim: "orta",
     googleMod: "walking",
-    merkezDurak: "Muradiye (1C) / Osmangazi (BursaRay)",
-    hatlar: ["BursaRay (Osmangazi)", "1C"],
-    aktarmaNotu: "Osmangazi istasyonundan 12 dk yürüyüş veya Altıparmak'tan 1C otobüsüyle Muradiye durağında inin.",
+    merkezDurak: "Muradiye / Osmangazi (BursaRay)",
+    hatlar: ["BursaRay (Osmangazi)", "Güncel otobüs için Google Maps / BURULAŞ"],
+    aktarmaNotu: "Osmangazi istasyonundan yürüyüşle veya Muradiye yönlü otobüslerle ulaşabilirsiniz. Güncel hatlar için Google Maps'i kontrol edin.",
     mahalle: "Muradiye",
     aciklama: {
       tr: "Şehzade türbeleri ve sakin bahçesiyle Osmanlı mimarisinin zarif durağı.",
@@ -287,7 +287,7 @@ const BURSA_MEKANLAR = [
     googleMod: "walking",
     merkezDurak: "Heykel (T1) / Şehreküstü (BursaRay)",
     hatlar: ["T1 Tramvay (Heykel)", "BursaRay (Şehreküstü)"],
-    aktarmaNotu: "T1 tramvayı ile Heykel durağında inin veya Şehreküstü'den 7 dk yürüyün.",
+    aktarmaNotu: "T1 tramvayı ile Heykel durağında inin veya Şehreküstü istasyonundan yürüyün.",
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Heykel Meydanı'nda kentin tarihini, bıçakçılığını ve gündelik yaşamını anlatan müze.",
@@ -306,9 +306,9 @@ const BURSA_MEKANLAR = [
     ucretTl: 550,
     ulasim: "arac",
     googleMod: "driving",
-    merkezDurak: "Emek (BursaRay) → 1/M veya F3",
-    hatlar: ["BursaRay (Emek Hattı)", "1/M", "F3"],
-    aktarmaNotu: "BursaRay ile Emek son durağa gidin, çıkıştan 1/M veya F3 otobüsüne aktarma yapıp Mudanya İskele'de inin (her 20 dk).",
+    merkezDurak: "Emek (BursaRay) + Mudanya Aktarması",
+    hatlar: ["BursaRay (Emek yönü)", "Güncel otobüs için Google Maps / BURULAŞ"],
+    aktarmaNotu: "BursaRay ile Emek son durağa gidip Mudanya yönlü otobüs aktarması yapabilirsiniz. Güncel hat ve saatler için Google Maps veya BURULAŞ'ı kontrol edin.",
     mahalle: "Mudanya",
     aciklama: {
       tr: "Marmara kıyısında sahil yürüyüşü, tarihi ahşap konaklar ve deniz havası.",
@@ -329,7 +329,7 @@ const BURSA_MEKANLAR = [
     googleMod: "walking",
     merkezDurak: "Şehreküstü (BursaRay)",
     hatlar: ["BursaRay (Şehreküstü)", "T1 Tramvay"],
-    aktarmaNotu: "Şehreküstü istasyonunda inip 3 dk yürüyerek çarşıya girin.",
+    aktarmaNotu: "Şehreküstü istasyonunda inip kısa yürüyüşle çarşıya ulaşabilirsiniz.",
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Yerel lezzetler, peynir-zeytin tezgâhları ve geleneksel çarşı atmosferi.",

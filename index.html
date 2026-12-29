@@ -7,6 +7,22 @@
     <!-- Ücretsiz & API anahtarsız Leaflet harita kütüphanesi -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="style.css">
+    <style>
+        .filtre-grup input[type="number"] {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 14px;
+            background: #ffffff;
+            color: #1e293b;
+        }
+        .filtre-grup input[type="number"]:focus {
+            outline: none;
+            border-color: #146c43;
+            box-shadow: 0 0 0 3px rgba(20, 108, 67, 0.14);
+        }
+    </style>
 </head>
 <body>
 
@@ -29,7 +45,7 @@
     <div class="hero-icerik">
         <span class="hero-rozet" id="hero-rozet">Yeşil Bursa · Kişisel Rehber</span>
         <h2 id="hero-baslik">Bursa'da vaktini en güzel rotayla değerlendir</h2>
-        <p id="hero-aciklama">Süreni, bütçeni, ilgi alanını ve başlangıç saatini seç; açılış saatlerine ve yürüme mesafesine göre sana özel rota oluşturalım.</p>
+        <p id="hero-aciklama">Süreni, bütçeni, ilgi alanını, ulaşımını ve başlangıç saatini seç; açılış saatlerine ve mesafeye göre sana özel rota oluşturalım.</p>
     </div>
 </section>
 
@@ -45,14 +61,16 @@
             <div class="filtre-grup">
                 <label for="sure" id="lbl-sure">Süre</label>
                 <select id="sure">
-                    <div class="filtre-grup">
-                      <label for="gun-sayisi" id="lbl-gun">Kaç Gün? (1–7)</label>
-                      <input type="number" id="gun-sayisi" min="1" max="7" value="1">
-                    </div>
                     <option value="2saat" id="opt-sure-1">2–3 Saat</option>
                     <option value="yarim" id="opt-sure-2" selected>Yarım Gün (4–5 Saat)</option>
                     <option value="tam" id="opt-sure-3">Tam Gün (7–8 Saat)</option>
+                    <option value="cokgun" id="opt-sure-4">Çok Günlü (Özel Gün)</option>
                 </select>
+            </div>
+
+            <div class="filtre-grup">
+                <label for="gun-sayisi" id="lbl-gun">Kaç Gün? (1–7)</label>
+                <input type="number" id="gun-sayisi" min="1" max="7" value="1">
             </div>
 
             <div class="filtre-grup">
@@ -75,12 +93,12 @@
             </div>
 
             <div class="filtre-grup">
-                <label for="mesafe" id="lbl-mesafe">Yürüme Mesafesi</label>
+                <label for="mesafe" id="lbl-mesafe">Ulaşım &amp; Mesafe</label>
                 <select id="mesafe">
-                    <option value="arac" id="opt-mesafe-4">Özel Araç (Uzak Yerler Dahil)</option>
-                    <option value="az" id="opt-mesafe-1">Az (Merkezde yürüme)</option>
+                    <option value="az" id="opt-mesafe-1">Yürüme (Merkez)</option>
                     <option value="orta" id="opt-mesafe-2" selected>Orta (max 5 km)</option>
-                    <option value="toplu" id="opt-mesafe-3">Toplu Taşıma Olur</option>
+                    <option value="toplu" id="opt-mesafe-3">Toplu Taşıma (Otobüs/Metro)</option>
+                    <option value="arac" id="opt-mesafe-4">Özel Araç (Uzak Yerler Dahil)</option>
                 </select>
             </div>
 

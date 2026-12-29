@@ -18,4 +18,4 @@
 - Depoda hiçbir **API anahtarı, şifre veya gizli bilgi** bulunmamaktadır.
 
 ## Canlı Site
-*(Vercel bağlantısı yayınlandıktan sonra buraya eklenecektir.)*
+*https://bursa-turizm-ofisi.vercel.app*

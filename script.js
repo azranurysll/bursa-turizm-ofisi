@@ -1,4 +1,4 @@
-// Bursa Turizm Ofisi - Rota Motoru, Leaflet Haritası & Nazlı Asistan
+// Bursa Turizm Ofisi - Rota Motoru, Leaflet Haritası & Nazlı Asistan (Gemini API Entegreli)
 (() => {
   const METINLER = {
     tr: {
@@ -12,6 +12,7 @@
       yolTarifi: "Google Maps Yol Tarifi",
       kopyalandi: "Rota panoya kopyalandı!",
       paylasBaslik: "Bursa Turizm Ofisi Rotam",
+      dusunuyor: "Nazlı düşünüyor...",
       ulasimEtiket: {
         az: "Yürüyüş odaklı",
         orta: "Kısa mesafe",
@@ -37,6 +38,7 @@
       yolTarifi: "Google Maps Directions",
       kopyalandi: "Itinerary copied to clipboard!",
       paylasBaslik: "My Bursa Tourism Office Itinerary",
+      dusunuyor: "Nazlı is thinking...",
       ulasimEtiket: {
         az: "Walkable",
         orta: "Short hops",
@@ -111,7 +113,6 @@
   function rotaOlustur(filtre) {
     let adaylar = filtreleMekanlar(filtre);
     if (adaylar.length === 0) {
-      // Filtre çok dar ise en yakın temel durakları koru
       adaylar = [...BURSA_MEKANLAR].sort((a, b) => a.ucretTl - b.ucretTl);
     }
 
@@ -143,7 +144,7 @@
 
         kullanilan.add(mekan.id);
         toplamSaat += mekan.sureSaat;
-        saatDk = bitisDk + 30; // Transfer / kısa mola
+        saatDk = bitisDk + 30;
 
         if (duraklar.length >= 4 && filtre.sure !== "cokgun") break;
       }
@@ -302,12 +303,13 @@
 
   function mesajEkle(kim, metin) {
     const alan = el("mesaj-alani");
-    if (!alan) return;
+    if (!alan) return null;
     const satir = document.createElement("div");
     satir.className = kim === "kullanici" ? "mesaj kullanici" : "mesaj bot";
     satir.textContent = metin;
     alan.appendChild(satir);
     alan.scrollTop = alan.scrollHeight;
+    return satir;
   }
 
   function nazliYanitUret(soru) {
@@ -335,7 +337,37 @@
     return METINLER[aktifDil].nazliVarsayilan;
   }
 
-   const SABIT_CEVIRI = {
+  // Gemini API (/api/chat) üzerinden canlı cevap al
+  async function nazliSoruSor(soru) {
+    mesajEkle("kullanici", soru);
+    const yukleniyorEl = mesajEkle("bot", METINLER[aktifDil].dusunuyor);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: aktifDil === "en" ? `(Reply in English) ${soru}` : soru
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error("API yanıtı başarısız");
+      }
+
+      const data = await response.json();
+      const yanit = data?.reply || nazliYanitUret(soru);
+      if (yukleniyorEl) yukleniyorEl.textContent = yanit;
+    } catch (error) {
+      // Bağlantı veya API hatasında yedek olarak yerel cevabı göster
+      if (yukleniyorEl) yukleniyorEl.textContent = nazliYanitUret(soru);
+    }
+
+    const alan = el("mesaj-alani");
+    if (alan) alan.scrollTop = alan.scrollHeight;
+  }
+
+  const SABIT_CEVIRI = {
     tr: {
       "baslik": "Bursa Turizm Ofisi",
       "alt-baslik": "Akıllı Gezi Rotası Asistanı",
@@ -429,14 +461,12 @@
     el("btn-tr")?.classList.toggle("aktif", aktifDil === "tr");
     el("btn-en")?.classList.toggle("aktif", aktifDil === "en");
 
-    // Tüm sabit HTML etiket, başlık, option ve butonlarını çevir
     const sozluk = SABIT_CEVIRI[aktifDil];
     Object.entries(sozluk).forEach(([id, metin]) => {
       const hedef = el(id);
       if (hedef) hedef.textContent = metin;
     });
 
-    // Mesaj kutusu placeholder'ı ve sayfa başlığı
     const girdi = el("mesaj-girdi");
     if (girdi) {
       girdi.placeholder =
@@ -464,11 +494,10 @@
   function olaylariBagla() {
     el("btn-tr")?.addEventListener("click", () => dilAyarla("tr"));
     el("btn-en")?.addEventListener("click", () => dilAyarla("en"));
-     el("btn-rota")?.addEventListener("click", () => {
+    el("btn-rota")?.addEventListener("click", () => {
       rotaCalistir();
       el("rota-baslik")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-
 
     ["sure", "gun-sayisi", "butce", "ilgi", "mesafe", "baslangic-saati"].forEach((id) => {
       el(id)?.addEventListener("change", rotaCalistir);
@@ -478,8 +507,7 @@
       btn.addEventListener("click", () => {
         const soru = aktifDil === "en" ? btn.dataset.soruEn : btn.dataset.soruTr;
         if (!soru) return;
-        mesajEkle("kullanici", soru);
-        mesajEkle("bot", nazliYanitUret(soru));
+        nazliSoruSor(soru);
       });
     });
 
@@ -488,9 +516,8 @@
       const girdi = el("mesaj-girdi");
       const soru = girdi?.value.trim();
       if (!soru) return;
-      mesajEkle("kullanici", soru);
-      mesajEkle("bot", nazliYanitUret(soru));
       girdi.value = "";
+      nazliSoruSor(soru);
     });
 
     el("btn-kopyala")?.addEventListener("click", async () => {

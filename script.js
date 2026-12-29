@@ -226,24 +226,6 @@
     if (el("kpi-ulasim")) el("kpi-ulasim").textContent = t.ulasimEtiket[filtre.mesafe] || filtre.mesafe;
   }
 
-  function wikipediaLinki(mekan) {
-    const lang = aktifDil === "en" ? "en" : "tr";
-    return `https://${lang}.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(mekan.ad[aktifDil] + " Bursa")}`;
-  }
-
-  function mekanCikar(gunNo, mekanId) {
-    const hedefGun = sonRota.find((g) => g.gun === gunNo);
-    if (!hedefGun) return;
-
-    hedefGun.duraklar = hedefGun.duraklar.filter((d) => d.id !== mekanId);
-    hedefGun.toplamSaat = hedefGun.duraklar.reduce((acc, d) => acc + d.sureSaat, 0);
-
-    const filtre = filtreOku();
-    kpiGuncelle(sonRota, filtre);
-    rotaListesiCiz(sonRota);
-    haritaGuncelle(sonRota);
-  }
-
   function rotaListesiCiz(gunler) {
     const kapsayici = el("rota-listesi");
     if (!kapsayici) return;
@@ -259,25 +241,19 @@
       .map((g) => {
         const kartlar = g.duraklar
           .map((d, i) => {
-            const cikarMetin = aktifDil === "tr" ? "Çıkar" : "Remove";
-            const hakkindaMetin = aktifDil === "tr" ? "Hakkında" : "About";
+            const rozetSinif = d.acikDurum ? "durum-acik" : "durum-kapali";
+            const rozetMetin = d.acikDurum ? t.acik : t.kapali;
             return `
               <article class="rota-kart">
                 <div class="rota-ust">
                   <strong>${i + 1}. ${d.ad[aktifDil]}</strong>
-                  <div style="display:flex; gap:6px; align-items:center;">
-                    <span class="durum-rozet durum-acik">${t.acik}</span>
-                    <button type="button" class="btn-cikar" data-gun="${g.gun}" data-id="${d.id}" style="border:1px solid #ef4444; color:#ef4444; background:transparent; border-radius:6px; padding:2px 8px; cursor:pointer; font-size:12px;">
-                      ${cikarMetin}
-                    </button>
-                  </div>
+                  <span class="durum-rozet ${rozetSinif}">${rozetMetin}</span>
                 </div>
                 <p class="rota-aciklama">${d.aciklama[aktifDil]}</p>
                 <div class="rota-meta">
                   <span>${d.varis}–${d.cikis} (${d.acilis}–${d.kapanis})</span>
                   <span>${d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`}</span>
                   <a href="${googleMapsLinki(d)}" target="_blank" rel="noopener noreferrer">${t.yolTarifi}</a>
-                  <a href="${wikipediaLinki(d)}" target="_blank" rel="noopener noreferrer">${hakkindaMetin} (Wikipedia)</a>
                 </div>
               </article>
             `;
@@ -292,13 +268,6 @@
         `;
       })
       .join("");
-
-    // Çıkar butonlarını bağla
-    kapsayici.querySelectorAll(".btn-cikar").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        mekanCikar(Number(btn.dataset.gun), btn.dataset.id);
-      });
-    });
   }
 
   function filtreOku() {
@@ -341,6 +310,18 @@
     alan.appendChild(satir);
     alan.scrollTop = alan.scrollHeight;
     return satir;
+  }
+
+  // **kalın** yazı ve satır sonlarını güvenli biçimde HTML'e çevir
+  function formatliMesajBas(hedefEl, hamMetin) {
+    if (!hedefEl) return;
+    const guvenli = String(hamMetin)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\n/g, "<br>");
+    hedefEl.innerHTML = guvenli;
   }
 
   function nazliYanitUret(soru) {
@@ -388,10 +369,9 @@
 
       const data = await response.json();
       const yanit = data?.reply || nazliYanitUret(soru);
-      if (yukleniyorEl) yukleniyorEl.textContent = yanit;
+      formatliMesajBas(yukleniyorEl, yanit);
     } catch (error) {
-      // Bağlantı veya API hatasında yedek olarak yerel cevabı göster
-      if (yukleniyorEl) yukleniyorEl.textContent = nazliYanitUret(soru);
+      formatliMesajBas(yukleniyorEl, nazliYanitUret(soru));
     }
 
     const alan = el("mesaj-alani");

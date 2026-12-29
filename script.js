@@ -1,0 +1,404 @@
+// Bursa Turizm Ofisi - Rota Motoru, Leaflet Haritası & Nazlı Asistan
+(() => {
+  const METINLER = {
+    tr: {
+      hosgeldin: "Merhaba! Ben Nazlı. Bütçene, sürene ve ilgi alanına göre Bursa rotanı planlayabilirim.",
+      durakBirim: "durak",
+      saatBirim: "saat",
+      tlBirim: "₺",
+      acik: "Açık",
+      kapali: "Kapalı / Saat dışı",
+      gunEtiket: (g) => `${g}. Gün`,
+      yolTarifi: "Google Maps Yol Tarifi",
+      kopyalandi: "Rota panoya kopyalandı!",
+      paylasBaslik: "Bursa Turizm Ofisi Rotam",
+      ulasimEtiket: {
+        az: "Yürüyüş odaklı",
+        orta: "Kısa mesafe",
+        toplu: "Toplu taşıma / Teleferik",
+        arac: "Araç / Bölgesel"
+      },
+      butceEtiket: {
+        ucretsiz: "Ücretsiz odaklı",
+        orta: "Orta bütçe",
+        serbest: "Esnek bütçe"
+      },
+      bosSonuc: "Bu filtrelere uygun durak bulunamadı. Bütçe veya ilgi alanını genişletmeyi dene.",
+      nazliVarsayilan: "İstersen 1–7 günlük rotayı soldaki filtrelerden güncelleyebilirsin. Ulu Cami, Koza Han, Cumalıkızık ve Teleferik için saat/bütçe önerisi verebilirim."
+    },
+    en: {
+      hosgeldin: "Hi! I'm Nazlı. I can help plan your Bursa itinerary based on budget, duration, and interests.",
+      durakBirim: "stops",
+      saatBirim: "hrs",
+      tlBirim: "TRY",
+      acik: "Open",
+      kapali: "Closed / Outside hours",
+      gunEtiket: (g) => `Day ${g}`,
+      yolTarifi: "Google Maps Directions",
+      kopyalandi: "Itinerary copied to clipboard!",
+      paylasBaslik: "My Bursa Tourism Office Itinerary",
+      ulasimEtiket: {
+        az: "Walkable",
+        orta: "Short hops",
+        toplu: "Transit / Cable Car",
+        arac: "Car / Regional"
+      },
+      butceEtiket: {
+        ucretsiz: "Free-focused",
+        orta: "Mid budget",
+        serbest: "Flexible budget"
+      },
+      bosSonuc: "No stops matched these filters. Try widening the budget or interest filter.",
+      nazliVarsayilan: "You can adjust the 1–7 day plan on the left. Ask me about Grand Mosque, Koza Han, Cumalıkızık, or the Cable Car."
+    }
+  };
+
+  const SURE_LIMIT_SAAT = {
+    "2saat": 2.5,
+    yarim: 4.5,
+    tam: 8.5,
+    cokgun: 10.0
+  };
+
+  const MESAFE_ONCELIK = {
+    az: ["az", "orta", "toplu", "arac"],
+    orta: ["orta", "az", "toplu", "arac"],
+    toplu: ["toplu", "orta", "az", "arac"],
+    arac: ["arac", "toplu", "orta", "az"]
+  };
+
+  let aktifDil = "tr";
+  let harita = null;
+  let katmanGrubu = null;
+  let sonRota = [];
+
+  const el = (id) => document.getElementById(id);
+
+  function saatDakika(hhmm) {
+    const [h, m] = (hhmm || "09:00").split(":").map(Number);
+    return (Number.isFinite(h) ? h : 9) * 60 + (Number.isFinite(m) ? m : 0);
+  }
+
+  function dakikaSaat(dk) {
+    const norm = ((dk % 1440) + 1440) % 1440;
+    const h = String(Math.floor(norm / 60)).padStart(2, "0");
+    const m = String(norm % 60).padStart(2, "0");
+    return `${h}:${m}`;
+  }
+
+  function acikMi(mekan, tahminiDakika) {
+    return tahminiDakika >= saatDakika(mekan.acilis) && tahminiDakika <= saatDakika(mekan.kapanis);
+  }
+
+  function filtreleMekanlar(filtre) {
+    const oncelik = MESAFE_ONCELIK[filtre.mesafe] || MESAFE_ONCELIK.az;
+
+    return BURSA_MEKANLAR
+      .filter((m) => {
+        if (filtre.ilgi !== "hepsi" && m.kategori !== filtre.ilgi) return false;
+        if (filtre.butce === "ucretsiz" && m.ucretTl > 0) return false;
+        if (filtre.butce === "orta" && m.ucretTl > 350) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const ia = oncelik.indexOf(a.ulasim);
+        const ib = oncelik.indexOf(b.ulasim);
+        if (ia !== ib) return ia - ib;
+        return a.ucretTl - b.ucretTl;
+      });
+  }
+
+  function rotaOlustur(filtre) {
+    let adaylar = filtreleMekanlar(filtre);
+    if (adaylar.length === 0) {
+      // Filtre çok dar ise en yakın temel durakları koru
+      adaylar = [...BURSA_MEKANLAR].sort((a, b) => a.ucretTl - b.ucretTl);
+    }
+
+    const gunSayisi = Math.min(7, Math.max(1, Number(filtre.gunSayisi) || 1));
+    const gunLimitSaat = SURE_LIMIT_SAAT[filtre.sure] || 8.5;
+    const baslangicDk = saatDakika(filtre.baslangicSaati);
+    const kullanilan = new Set();
+    const gunler = [];
+
+    for (let gun = 1; gun <= gunSayisi; gun++) {
+      let saatDk = baslangicDk;
+      let toplamSaat = 0;
+      const duraklar = [];
+
+      for (const mekan of adaylar) {
+        if (kullanilan.has(mekan.id) && kullanilan.size < adaylar.length) continue;
+        if (toplamSaat + mekan.sureSaat > gunLimitSaat && duraklar.length > 0) continue;
+
+        const durumAcik = acikMi(mekan, saatDk);
+        const bitisDk = saatDk + Math.round(mekan.sureSaat * 60);
+
+        duraklar.push({
+          ...mekan,
+          gun,
+          varis: dakikaSaat(saatDk),
+          cikis: dakikaSaat(bitisDk),
+          acikDurum: durumAcik
+        });
+
+        kullanilan.add(mekan.id);
+        toplamSaat += mekan.sureSaat;
+        saatDk = bitisDk + 30; // Transfer / kısa mola
+
+        if (duraklar.length >= 4 && filtre.sure !== "cokgun") break;
+      }
+
+      gunler.push({ gun, duraklar, toplamSaat });
+    }
+
+    return gunler;
+  }
+
+  function googleMapsLinki(mekan) {
+    const dest = `${mekan.lat},${mekan.lng}`;
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=${mekan.googleMod}`;
+  }
+
+  function haritaBaslat() {
+    const container = el("harita");
+    if (!container || typeof L === "undefined") return;
+
+    harita = L.map("harita").setView([40.1836, 29.0609], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(harita);
+
+    katmanGrubu = L.layerGroup().addTo(harita);
+  }
+
+  function haritaGuncelle(gunler) {
+    if (!harita || !katmanGrubu) return;
+    katmanGrubu.clearLayers();
+
+    const renkler = ["#0f766e", "#2563eb", "#d97706", "#dc2626", "#7c3aed", "#059669", "#db2777"];
+    const tumNoktalar = [];
+
+    gunler.forEach((g, idx) => {
+      const renk = renkler[idx % renkler.length];
+      const coords = g.duraklar.map((d) => [d.lat, d.lng]);
+      tumNoktalar.push(...coords);
+
+      g.duraklar.forEach((d, sIdx) => {
+        const marker = L.circleMarker([d.lat, d.lng], {
+          radius: 9,
+          fillColor: renk,
+          color: "#ffffff",
+          weight: 2,
+          fillOpacity: 0.95
+        }).addTo(katmanGrubu);
+
+        marker.bindPopup(
+          `<strong>${g.gun}.${sIdx + 1} ${d.ad[aktifDil]}</strong><br/>${d.varis} - ${d.cikis} · ${d.ucretTl} ${METINLER[aktifDil].tlBirim}`
+        );
+      });
+
+      if (coords.length > 1) {
+        L.polyline(coords, { color: renk, weight: 3.5, opacity: 0.85, dashArray: "6 6" }).addTo(katmanGrubu);
+      }
+    });
+
+    if (tumNoktalar.length > 0) {
+      harita.fitBounds(tumNoktalar, { padding: [32, 32] });
+    }
+  }
+
+  function kpiGuncelle(gunler, filtre) {
+    const t = METINLER[aktifDil];
+    const tumDuraklar = gunler.flatMap((g) => g.duraklar);
+    const toplamSaat = tumDuraklar.reduce((acc, d) => acc + d.sureSaat, 0);
+    const toplamUcret = tumDuraklar.reduce((acc, d) => acc + d.ucretTl, 0);
+
+    if (el("kpi-durak")) el("kpi-durak").textContent = `${tumDuraklar.length} ${t.durakBirim}`;
+    if (el("kpi-sure")) el("kpi-sure").textContent = `${toplamSaat.toFixed(1)} ${t.saatBirim}`;
+    if (el("kpi-butce")) {
+      el("kpi-butce").textContent =
+        filtre.butce === "ucretsiz"
+          ? `0 ${t.tlBirim}`
+          : `${toplamUcret} ${t.tlBirim}`;
+    }
+    if (el("kpi-ulasim")) el("kpi-ulasim").textContent = t.ulasimEtiket[filtre.mesafe] || filtre.mesafe;
+  }
+
+  function rotaListesiCiz(gunler) {
+    const kapsayici = el("rota-listesi");
+    if (!kapsayici) return;
+
+    const t = METINLER[aktifDil];
+    const tumDuraklar = gunler.flatMap((g) => g.duraklar);
+    if (tumDuraklar.length === 0) {
+      kapsayici.innerHTML = `<p class="bos-rota">${t.bosSonuc}</p>`;
+      return;
+    }
+
+    kapsayici.innerHTML = gunler
+      .map((g) => {
+        const kartlar = g.duraklar
+          .map((d, i) => {
+            const rozetSinif = d.acikDurum ? "durum-acik" : "durum-kapali";
+            const rozetMetin = d.acikDurum ? t.acik : t.kapali;
+            return `
+              <article class="rota-kart">
+                <div class="rota-ust">
+                  <strong>${i + 1}. ${d.ad[aktifDil]}</strong>
+                  <span class="durum-rozet ${rozetSinif}">${rozetMetin}</span>
+                </div>
+                <p class="rota-aciklama">${d.aciklama[aktifDil]}</p>
+                <div class="rota-meta">
+                  <span>${d.varis}–${d.cikis} (${d.acilis}–${d.kapanis})</span>
+                  <span>${d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`}</span>
+                  <a href="${googleMapsLinki(d)}" target="_blank" rel="noopener noreferrer">${t.yolTarifi}</a>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+
+        return `
+          <section class="gun-blok">
+            <h3 class="gun-baslik">${t.gunEtiket(g.gun)} · ${g.toplamSaat.toFixed(1)} ${t.saatBirim}</h3>
+            <div class="gun-kartlar">${kartlar}</div>
+          </section>
+        `;
+      })
+      .join("");
+  }
+
+  function filtreOku() {
+    return {
+      sure: el("sure")?.value || "tam",
+      gunSayisi: Number(el("gun-sayisi")?.value || 1),
+      butce: el("butce")?.value || "orta",
+      ilgi: el("ilgi")?.value || "hepsi",
+      mesafe: el("mesafe")?.value || "az",
+      baslangicSaati: el("baslangic-saati")?.value || "09:00"
+    };
+  }
+
+  function rotaCalistir() {
+    const filtre = filtreOku();
+    sonRota = rotaOlustur(filtre);
+    kpiGuncelle(sonRota, filtre);
+    rotaListesiCiz(sonRota);
+    haritaGuncelle(sonRota);
+  }
+
+  function rotaMetniOlustur() {
+    const t = METINLER[aktifDil];
+    const satirlar = [t.paylasBaslik];
+    sonRota.forEach((g) => {
+      satirlar.push(`\n${t.gunEtiket(g.gun)}:`);
+      g.duraklar.forEach((d, idx) => {
+        satirlar.push(`${idx + 1}. ${d.ad[aktifDil]} (${d.varis}-${d.cikis}) - ${googleMapsLinki(d)}`);
+      });
+    });
+    return satirlar.join("\n");
+  }
+
+  function mesajEkle(kim, metin) {
+    const alan = el("mesaj-alani");
+    if (!alan) return;
+    const satir = document.createElement("div");
+    satir.className = kim === "kullanici" ? "mesaj kullanici" : "mesaj bot";
+    satir.textContent = metin;
+    alan.appendChild(satir);
+    alan.scrollTop = alan.scrollHeight;
+  }
+
+  function nazliYanitUret(soru) {
+    const q = soru.toLowerCase();
+    if (q.includes("ulu cami") || q.includes("grand mosque")) {
+      return aktifDil === "tr"
+        ? "Ulu Cami 05:00–22:00 arası açık ve ücretsizdir; sabah erken saatte Koza Han ile birleştirebilirsin."
+        : "Grand Mosque is open 05:00–22:00 and free; pairs well with Koza Han in the morning.";
+    }
+    if (q.includes("cumalıkızık") || q.includes("cumalikizik")) {
+      return aktifDil === "tr"
+        ? "Cumalıkızık için 08:30–11:00 arası kahvaltı en ideal zamandır. Toplu taşıma veya taksiyle ulaşabilirsin."
+        : "Cumalıkızık is best visited between 08:30–11:00 for breakfast via transit or cab.";
+    }
+    if (q.includes("teleferik") || q.includes("cable car") || q.includes("uludağ")) {
+      return aktifDil === "tr"
+        ? "Bursa Teleferik genelde 08:30–19:30 çalışır; hava durumuna göre günün ilk yarısını seçmeni öneririm."
+        : "Bursa Cable Car usually runs 08:30–19:30; morning slots are best depending on weather.";
+    }
+    if (q.includes("bütçe") || q.includes("budget") || q.includes("ücretsiz") || q.includes("free")) {
+      return aktifDil === "tr"
+        ? "Ücretsiz rotada Ulu Cami, Yeşil Türbe, Tophane ve Muradiye Külliyesi öne çıkar."
+        : "For a free route, focus on Grand Mosque, Green Tomb, Tophane, and Muradiye Complex.";
+    }
+    return METINLER[aktifDil].nazliVarsayilan;
+  }
+
+  function dilAyarla(dil) {
+    aktifDil = dil === "en" ? "en" : "tr";
+    el("btn-tr")?.classList.toggle("aktif", aktifDil === "tr");
+    el("btn-en")?.classList.toggle("aktif", aktifDil === "en");
+
+    if (el("bot-hosgeldin")) {
+      el("bot-hosgeldin").textContent = METINLER[aktifDil].hosgeldin;
+    }
+
+    document.querySelectorAll("#hizli-cipler .cip-btn").forEach((btn) => {
+      const metin = aktifDil === "en" ? btn.dataset.soruEn : btn.dataset.soruTr;
+      if (metin) btn.textContent = metin;
+    });
+
+    rotaCalistir();
+  }
+
+  function olaylariBagla() {
+    el("btn-tr")?.addEventListener("click", () => dilAyarla("tr"));
+    el("btn-en")?.addEventListener("click", () => dilAyarla("en"));
+    el("btn-rota")?.addEventListener("click", rotaCalistir);
+
+    ["sure", "gun-sayisi", "butce", "ilgi", "mesafe", "baslangic-saati"].forEach((id) => {
+      el(id)?.addEventListener("change", rotaCalistir);
+    });
+
+    document.querySelectorAll("#hizli-cipler .cip-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const soru = aktifDil === "en" ? btn.dataset.soruEn : btn.dataset.soruTr;
+        if (!soru) return;
+        mesajEkle("kullanici", soru);
+        mesajEkle("bot", nazliYanitUret(soru));
+      });
+    });
+
+    el("mesaj-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const girdi = el("mesaj-girdi");
+      const soru = girdi?.value.trim();
+      if (!soru) return;
+      mesajEkle("kullanici", soru);
+      mesajEkle("bot", nazliYanitUret(soru));
+      girdi.value = "";
+    });
+
+    el("btn-kopyala")?.addEventListener("click", async () => {
+      const metin = rotaMetniOlustur();
+      try {
+        await navigator.clipboard.writeText(metin);
+        mesajEkle("bot", METINLER[aktifDil].kopyalandi);
+      } catch {
+        mesajEkle("bot", metin);
+      }
+    });
+
+    el("btn-paylas")?.addEventListener("click", () => {
+      const url = `https://wa.me/?text=${encodeURIComponent(rotaMetniOlustur())}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    haritaBaslat();
+    olaylariBagla();
+    dilAyarla("tr");
+  });
+})();

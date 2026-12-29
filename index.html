@@ -3,39 +3,51 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bursa Turizm Ofisi - Akıllı Rota Asistanı</title>
+    <title>Bursa Turizm Ofisi - Akıllı Gezi Rotası Asistanı</title>
+    <!-- Ücretsiz & API anahtarsız Leaflet harita kütüphanesi -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="ust-menu">
     <div class="marka">
-        <span class="marka-ikon">🧭</span>
+        <span class="marka-ikon" aria-hidden="true">🧭</span>
         <div>
             <h1 id="baslik">Bursa Turizm Ofisi</h1>
             <p id="alt-baslik">Akıllı Gezi Rotası Asistanı</p>
         </div>
     </div>
 
-    <div class="dil-secici">
-        <button type="button" class="dil-btn aktif" id="btn-tr" onclick="dilDegistir('tr')">TR</button>
-        <button type="button" class="dil-btn" id="btn-en" onclick="dilDegistir('en')">EN</button>
+    <div class="dil-secici" role="group" aria-label="Dil Seçimi">
+        <button type="button" class="dil-btn aktif" id="btn-tr">TR</button>
+        <button type="button" class="dil-btn" id="btn-en">EN</button>
     </div>
 </header>
 
+<section class="hero">
+    <div class="hero-icerik">
+        <span class="hero-rozet" id="hero-rozet">Yeşil Bursa · Kişisel Rehber</span>
+        <h2 id="hero-baslik">Bursa'da vaktini en güzel rotayla değerlendir</h2>
+        <p id="hero-aciklama">Süreni, bütçeni, ilgi alanını ve başlangıç saatini seç; açılış saatlerine ve yürüme mesafesine göre sana özel rota oluşturalım.</p>
+    </div>
+</section>
+
 <main class="kapsayici">
 
-    <!-- Tercih Seçim Paneli -->
-    <section class="panel">
-        <h2 id="tercih-baslik">Gezini Kişiselleştir</h2>
+    <!-- 1. Tercih ve Kısıt Seçim Paneli -->
+    <section class="panel" aria-labelledby="tercih-baslik">
+        <div class="panel-ust">
+            <h2 id="tercih-baslik">Gezini Kişiselleştir</h2>
+        </div>
 
         <div class="filtre-izgara">
             <div class="filtre-grup">
                 <label for="sure" id="lbl-sure">Süre</label>
                 <select id="sure">
                     <option value="2saat" id="opt-sure-1">2–3 Saat</option>
-                    <option value="yarim" id="opt-sure-2" selected>Yarım Gün</option>
-                    <option value="tam" id="opt-sure-3">Tam Gün</option>
+                    <option value="yarim" id="opt-sure-2" selected>Yarım Gün (4–5 Saat)</option>
+                    <option value="tam" id="opt-sure-3">Tam Gün (7–8 Saat)</option>
                 </select>
             </div>
 
@@ -51,7 +63,8 @@
             <div class="filtre-grup">
                 <label for="ilgi" id="lbl-ilgi">İlgi Alanı</label>
                 <select id="ilgi">
-                    <option value="tarih" id="opt-ilgi-1" selected>Tarih &amp; Kültür</option>
+                    <option value="hepsi" id="opt-ilgi-0" selected>Karışık (Hepsi)</option>
+                    <option value="tarih" id="opt-ilgi-1">Tarih &amp; Kültür</option>
                     <option value="doga" id="opt-ilgi-2">Doğa &amp; Manzara</option>
                     <option value="alisveris" id="opt-ilgi-3">Alışveriş &amp; Yemek</option>
                 </select>
@@ -60,89 +73,150 @@
             <div class="filtre-grup">
                 <label for="mesafe" id="lbl-mesafe">Yürüme Mesafesi</label>
                 <select id="mesafe">
-                    <option value="az" id="opt-mesafe-1">Az (max 2 km)</option>
+                    <option value="az" id="opt-mesafe-1">Az (Merkezde yürüme)</option>
                     <option value="orta" id="opt-mesafe-2" selected>Orta (max 5 km)</option>
                     <option value="toplu" id="opt-mesafe-3">Toplu Taşıma Olur</option>
                 </select>
+            </div>
+
+            <div class="filtre-grup">
+                <label for="baslangic-saati" id="lbl-saat">Başlangıç Saati</label>
+                <input type="time" id="baslangic-saati" value="09:00">
             </div>
         </div>
 
         <button type="button" class="ana-btn" id="btn-rota">Rota Öner</button>
     </section>
 
-    <!-- İkili Ana Bölüm: Sohbet + Örnek Rota Kartları -->
+    <!-- 2. Canlı Rota Özeti (KPI Şeridi) -->
+    <section class="kpi-serit" aria-label="Rota Özeti">
+        <div class="kpi-kart">
+            <span class="kpi-etiket" id="kpi-lbl-durak">Toplam Durak</span>
+            <strong class="kpi-deger" id="kpi-durak">4</strong>
+        </div>
+        <div class="kpi-kart">
+            <span class="kpi-etiket" id="kpi-lbl-sure">Tahmini Süre</span>
+            <strong class="kpi-deger" id="kpi-sure">~4.5 saat</strong>
+        </div>
+        <div class="kpi-kart">
+            <span class="kpi-etiket" id="kpi-lbl-butce">Tahmini Bütçe</span>
+            <strong class="kpi-deger" id="kpi-butce">350 TL</strong>
+        </div>
+        <div class="kpi-kart">
+            <span class="kpi-etiket" id="kpi-lbl-ulasim">Ulaşım Tipi</span>
+            <strong class="kpi-deger" id="kpi-ulasim">Yürüme + Otobüs</strong>
+        </div>
+    </section>
+
+    <!-- 3. Canlı Bursa Haritası (Leaflet.js - API Anahtarsız) -->
+    <section class="panel">
+        <div class="panel-ust">
+            <h2 id="harita-baslik">Canlı Rota Haritası</h2>
+            <span class="panel-alt-not" id="harita-not">OpenStreetMap üzerinde rota noktaları</span>
+        </div>
+        <div id="harita" class="harita-alani" aria-label="Bursa Rota Haritası"></div>
+    </section>
+
+    <!-- 4. İkili Ana Bölüm: Sohbet + Rota Kartları -->
     <div class="icerik-izgara">
 
         <!-- Sohbet Botu Alanı -->
         <section class="panel sohbet-panel">
             <h2 id="sohbet-baslik">Danışmana Sor</h2>
 
+            <div class="hizli-cipler" id="hizli-cipler">
+                <button type="button" class="cip-btn" data-soru-tr="Bir günüm var, ne yapayım?" data-soru-en="I have one day, what should I do?">1 günüm var</button>
+                <button type="button" class="cip-btn" data-soru-tr="Ücretsiz gezilecek yerler" data-soru-en="Free places to visit">Ücretsiz yerler</button>
+                <button type="button" class="cip-btn" data-soru-tr="Bursa'da nerede yemek yenir?" data-soru-en="Where should I eat in Bursa?">Yemek öner</button>
+                <button type="button" class="cip-btn" data-soru-tr="Doğa ve manzara rotası" data-soru-en="Nature and view route">Doğa rotası</button>
+            </div>
+
             <div class="mesaj-alani" id="mesaj-alani">
                 <div class="mesaj bot" id="bot-hosgeldin">
-                    Merhaba! Ben Bursa Turizm Asistanı. Süreni, bütçeni ve ilgini seçip bana "Bir günüm var, ne yapayım?" diye sorabilirsin.
-                </div>
-                <div class="mesaj kullanici" id="kullanici-ornek">
-                    Yarım günüm var, ücretsiz ve tarihi yerler görmek istiyorum.
-                </div>
-                <div class="mesaj bot" id="bot-ornek">
-                    Harika! Merkeze yakın yürüme mesafesinde Ulu Cami ve Koza Han'ı senin için sağ tarafta sıraladım.
+                    Merhaba! Ben Bursa Turizm Asistanı. Yukarıdan tercihlerini seçebilir veya alttaki hızlı butonlardan birine tıklayarak hemen rota isteyebilirsin.
                 </div>
             </div>
 
-            <form class="mesaj-form" id="mesaj-form" onsubmit="event.preventDefault();">
-                <input type="text" id="mesaj-girdi" placeholder="Örn: 3 saatim var, nereleri gezeyim?">
+            <form class="mesaj-form" id="mesaj-form">
+                <input type="text" id="mesaj-girdi" placeholder="Örn: 3 saatim var, nereleri gezeyim?" autocomplete="off">
                 <button type="submit" id="btn-gonder">Gönder</button>
             </form>
         </section>
 
         <!-- Önerilen Rota Kartları -->
         <section class="panel">
-            <h2 id="rota-baslik">Önerilen Bursa Rotası</h2>
+            <div class="panel-ust">
+                <h2 id="rota-baslik">Önerilen Bursa Rotası</h2>
+                <div class="aksiyon-butonlar">
+                    <button type="button" class="ikincil-btn" id="btn-kopyala">Kopyala</button>
+                    <button type="button" class="ikincil-btn whatsapp-btn" id="btn-paylas">Paylaş</button>
+                </div>
+            </div>
 
-            <div class="rota-listesi">
+            <div class="rota-listesi" id="rota-listesi">
                 <article class="rota-kart">
                     <div class="rota-sira">1</div>
                     <div class="rota-detay">
-                        <h3>Ulu Cami</h3>
+                        <div class="rota-kart-ust">
+                            <h3>Ulu Cami</h3>
+                            <span class="durum-rozet acik">Açık</span>
+                        </div>
                         <p class="etiketler">
                             <span class="etiket ucretsiz">Ücretsiz</span>
                             <span class="etiket">45 dk</span>
                             <span class="etiket">08:00–20:00</span>
+                            <span class="etiket">Yürüme</span>
                         </p>
+                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Ulu+Cami+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
                     </div>
                 </article>
 
                 <article class="rota-kart">
                     <div class="rota-sira">2</div>
                     <div class="rota-detay">
-                        <h3>Koza Han</h3>
+                        <div class="rota-kart-ust">
+                            <h3>Koza Han</h3>
+                            <span class="durum-rozet acik">Açık</span>
+                        </div>
                         <p class="etiketler">
                             <span class="etiket ucretsiz">Ücretsiz</span>
                             <span class="etiket">30 dk</span>
                             <span class="etiket">Çarşı saatleri</span>
+                            <span class="etiket">Yürüme</span>
                         </p>
+                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Koza+Han+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
                     </div>
                 </article>
 
                 <article class="rota-kart">
                     <div class="rota-sira">3</div>
                     <div class="rota-detay">
-                        <h3>Cumalıkızık</h3>
+                        <div class="rota-kart-ust">
+                            <h3>Cumalıkızık</h3>
+                            <span class="durum-rozet acik">Açık</span>
+                        </div>
                         <p class="etiketler">
-                            <span class="etiket">Otobüsle 40 dk</span>
+                            <span class="etiket ucretsiz">Ücretsiz</span>
                             <span class="etiket">Yarım gün</span>
+                            <span class="etiket">Otobüsle 40 dk</span>
                         </p>
+                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Cumalikizik+Bursa" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
                     </div>
                 </article>
 
                 <article class="rota-kart">
                     <div class="rota-sira">4</div>
                     <div class="rota-detay">
-                        <h3>Teleferik</h3>
+                        <div class="rota-kart-ust">
+                            <h3>Uludağ Teleferik</h3>
+                            <span class="durum-rozet acik">Açık</span>
+                        </div>
                         <p class="etiketler">
                             <span class="etiket ucretli">350 TL</span>
                             <span class="etiket">2–3 saat</span>
+                            <span class="etiket">Toplu taşıma</span>
                         </p>
+                        <a class="harita-link" href="https://www.google.com/maps/search/?api=1&query=Bursa+Teleferik" target="_blank" rel="noopener noreferrer">Haritada Gör ↗</a>
                     </div>
                 </article>
             </div>
@@ -153,72 +227,13 @@
 </main>
 
 <footer class="alt-bilgi">
-    <p id="footer-yazi">© 2026 Bursa Turizm Ofisi · Deneb Takımı</p>
+    <p id="footer-yazi">© 2026 Bursa Turizm Ofisi · Azranur Uysalol &amp; Elif Berra Öz</p>
 </footer>
 
-<script>
-const metinler = {
-    tr: {
-        baslik: "Bursa Turizm Ofisi",
-        altBaslik: "Akıllı Gezi Rotası Asistanı",
-        tercihBaslik: "Gezini Kişiselleştir",
-        sure: "Süre",
-        butce: "Bütçe",
-        ilgi: "İlgi Alanı",
-        mesafe: "Yürüme Mesafesi",
-        rotaBtn: "Rota Öner",
-        sohbetBaslik: "Danışmana Sor",
-        rotaBaslik: "Önerilen Bursa Rotası",
-        placeholder: "Örn: 3 saatim var, nereleri gezeyim?",
-        gonder: "Gönder",
-        hosgeldin: 'Merhaba! Ben Bursa Turizm Asistanı. Süreni, bütçeni ve ilgini seçip bana "Bir günüm var, ne yapayım?" diye sorabilirsin.',
-        kullaniciOrnek: "Yarım günüm var, ücretsiz ve tarihi yerler görmek istiyorum.",
-        botOrnek: "Harika! Merkeze yakın yürüme mesafesinde Ulu Cami ve Koza Han'ı senin için sağ tarafta sıraladım.",
-        footer: "© 2026 Bursa Turizm Ofisi · Deneb Takımı"
-    },
-    en: {
-        baslik: "Bursa Tourism Office",
-        altBaslik: "Smart Travel Route Assistant",
-        tercihBaslik: "Customize Your Trip",
-        sure: "Duration",
-        butce: "Budget",
-        ilgi: "Interest",
-        mesafe: "Walking Distance",
-        rotaBtn: "Suggest Route",
-        sohbetBaslik: "Ask the Assistant",
-        rotaBaslik: "Suggested Bursa Route",
-        placeholder: "E.g.: I have 3 hours, where should I go?",
-        gonder: "Send",
-        hosgeldin: 'Hello! I am the Bursa Tourism Assistant. Pick your time, budget, and interests, or ask "I have one day, what should I do?"',
-        kullaniciOrnek: "I have half a day and want free historic places.",
-        botOrnek: "Great! I listed Ulu Cami and Koza Han within walking distance in the center on the right.",
-        footer: "© 2026 Bursa Tourism Office · Deneb Team"
-    }
-};
-
-function dilDegistir(dil) {
-    const m = metinler[dil];
-    document.getElementById("baslik").textContent = m.baslik;
-    document.getElementById("alt-baslik").textContent = m.altBaslik;
-    document.getElementById("tercih-baslik").textContent = m.tercihBaslik;
-    document.getElementById("lbl-sure").textContent = m.sure;
-    document.getElementById("lbl-butce").textContent = m.butce;
-    document.getElementById("lbl-ilgi").textContent = m.ilgi;
-    document.getElementById("lbl-mesafe").textContent = m.mesafe;
-    document.getElementById("btn-rota").textContent = m.rotaBtn;
-    document.getElementById("sohbet-baslik").textContent = m.sohbetBaslik;
-    document.getElementById("rota-baslik").textContent = m.rotaBaslik;
-    document.getElementById("mesaj-girdi").placeholder = m.placeholder;
-    document.getElementById("btn-gonder").textContent = m.gonder;
-    document.getElementById("bot-hosgeldin").textContent = m.hosgeldin;
-    document.getElementById("kullanici-ornek").textContent = m.kullaniciOrnek;
-    document.getElementById("bot-ornek").textContent = m.botOrnek;
-    document.getElementById("footer-yazi").textContent = m.footer;
-
-    document.getElementById("btn-tr").classList.toggle("aktif", dil === "tr");
-    document.getElementById("btn-en").classList.toggle("aktif", dil === "en");
-}
-</script>
-
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Elif'in ekleyeceği veri ve rota motoru -->
+<script src="data.js"></script>
+<script src="script.js"></script>
 </body>
 </html>

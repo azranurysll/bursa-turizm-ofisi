@@ -10,6 +10,8 @@
       kapali: "Kapalı / Saat dışı",
       gunEtiket: (g) => `${g}. Gün`,
       yolTarifi: "Google Maps Yol Tarifi",
+      googleBilgi: "Google'da İncele",
+      cikar: "Çıkar",
       kopyalandi: "Rota panoya kopyalandı!",
       paylasBaslik: "Bursa Turizm Ofisi Rotam",
       dusunuyor: "Nazlı düşünüyor...",
@@ -36,6 +38,8 @@
       kapali: "Closed / Outside hours",
       gunEtiket: (g) => `Day ${g}`,
       yolTarifi: "Google Maps Directions",
+      googleBilgi: "Search on Google",
+      cikar: "Remove",
       kopyalandi: "Itinerary copied to clipboard!",
       paylasBaslik: "My Bursa Tourism Office Itinerary",
       dusunuyor: "Nazlı is thinking...",
@@ -73,6 +77,7 @@
   let harita = null;
   let katmanGrubu = null;
   let sonRota = [];
+  let cikarilanIds = new Set();
 
   const el = (id) => document.getElementById(id);
 
@@ -97,6 +102,7 @@
 
     return BURSA_MEKANLAR
       .filter((m) => {
+        if (cikarilanIds.has(m.id)) return false;
         if (filtre.ilgi !== "hepsi" && m.kategori !== filtre.ilgi) return false;
         if (filtre.butce === "ucretsiz" && m.ucretTl > 0) return false;
         if (filtre.butce === "orta" && m.ucretTl > 350) return false;
@@ -113,7 +119,7 @@
   function rotaOlustur(filtre) {
     let adaylar = filtreleMekanlar(filtre);
     if (adaylar.length === 0) {
-      adaylar = [...BURSA_MEKANLAR].sort((a, b) => a.ucretTl - b.ucretTl);
+      adaylar = BURSA_MEKANLAR.filter((m) => !cikarilanIds.has(m.id)).sort((a, b) => a.ucretTl - b.ucretTl);
     }
 
     const gunSayisi = Math.min(7, Math.max(1, Number(filtre.gunSayisi) || 1));
@@ -155,9 +161,18 @@
     return gunler;
   }
 
+  // Koordinat yerine doğrudan mekânın tam adını + "Bursa" göndererek resmi pini açar
   function googleMapsLinki(mekan) {
-    const dest = `${mekan.lat},${mekan.lng}`;
-    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}&travelmode=${mekan.googleMod}`;
+    const yerAdi = `${mekan.ad[aktifDil]} Bursa`;
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(yerAdi)}&travelmode=${mekan.googleMod}`;
+  }
+
+  // Wikipedia yerine doğrudan Google araması / bilgi kartı açar
+  function googleBilgiLinki(mekan) {
+    const sorgu = aktifDil === "tr"
+      ? `${mekan.ad.tr} Bursa tarihçesi ziyaret bilgileri`
+      : `${mekan.ad.en} Bursa visiting info history`;
+    return `https://www.google.com/search?q=${encodeURIComponent(sorgu)}`;
   }
 
   function haritaBaslat() {
@@ -226,24 +241,6 @@
     if (el("kpi-ulasim")) el("kpi-ulasim").textContent = t.ulasimEtiket[filtre.mesafe] || filtre.mesafe;
   }
 
- function wikipediaLinki(mekan) {
-    const lang = aktifDil === "en" ? "en" : "tr";
-    return `https://${lang}.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(mekan.ad[aktifDil] + " Bursa")}`;
-  }
-
-  function mekanCikar(gunNo, mekanId) {
-    const hedefGun = sonRota.find((g) => g.gun === gunNo);
-    if (!hedefGun) return;
-
-    hedefGun.duraklar = hedefGun.duraklar.filter((d) => d.id !== mekanId);
-    hedefGun.toplamSaat = hedefGun.duraklar.reduce((acc, d) => acc + d.sureSaat, 0);
-
-    const filtre = filtreOku();
-    kpiGuncelle(sonRota, filtre);
-    rotaListesiCiz(sonRota);
-    haritaGuncelle(sonRota);
-  }
-
   function rotaListesiCiz(gunler) {
     const kapsayici = el("rota-listesi");
     if (!kapsayici) return;
@@ -259,25 +256,21 @@
       .map((g) => {
         const kartlar = g.duraklar
           .map((d, i) => {
-            const cikarMetin = aktifDil === "tr" ? "Çıkar" : "Remove";
-            const hakkindaMetin = aktifDil === "tr" ? "Hakkında" : "About";
+            const rozetSinif = d.acikDurum ? "durum-acik" : "durum-kapali";
+            const rozetMetin = d.acikDurum ? t.acik : t.kapali;
             return `
               <article class="rota-kart">
                 <div class="rota-ust">
                   <strong>${i + 1}. ${d.ad[aktifDil]}</strong>
-                  <div style="display:flex; gap:6px; align-items:center;">
-                    <span class="durum-rozet durum-acik">${t.acik}</span>
-                    <button type="button" class="btn-cikar" data-gun="${g.gun}" data-id="${d.id}" style="border:1px solid #ef4444; color:#ef4444; background:transparent; border-radius:6px; padding:2px 8px; cursor:pointer; font-size:12px;">
-                      ${cikarMetin}
-                    </button>
-                  </div>
+                  <span class="durum-rozet ${rozetSinif}">${rozetMetin}</span>
+                  <button type="button" class="btn-cikar" data-id="${d.id}">${t.cikar}</button>
                 </div>
                 <p class="rota-aciklama">${d.aciklama[aktifDil]}</p>
                 <div class="rota-meta">
                   <span>${d.varis}–${d.cikis} (${d.acilis}–${d.kapanis})</span>
                   <span>${d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`}</span>
                   <a href="${googleMapsLinki(d)}" target="_blank" rel="noopener noreferrer">${t.yolTarifi}</a>
-                  <a href="${wikipediaLinki(d)}" target="_blank" rel="noopener noreferrer">${hakkindaMetin} (Wikipedia)</a>
+                  <a href="${googleBilgiLinki(d)}" target="_blank" rel="noopener noreferrer">${t.googleBilgi}</a>
                 </div>
               </article>
             `;
@@ -293,10 +286,14 @@
       })
       .join("");
 
-    // Çıkar butonlarını bağla
+    // "Çıkar" butonlarına tıklama olayı bağla
     kapsayici.querySelectorAll(".btn-cikar").forEach((btn) => {
       btn.addEventListener("click", () => {
-        mekanCikar(Number(btn.dataset.gun), btn.dataset.id);
+        const id = btn.dataset.id;
+        if (id) {
+          cikarilanIds.add(id);
+          rotaCalistir();
+        }
       });
     });
   }
@@ -343,7 +340,6 @@
     return satir;
   }
 
-  // **kalın** yazı ve satır sonlarını güvenli biçimde HTML'e çevir
   function formatliMesajBas(hedefEl, hamMetin) {
     if (!hedefEl) return;
     const guvenli = String(hamMetin)
@@ -380,7 +376,6 @@
     return METINLER[aktifDil].nazliVarsayilan;
   }
 
-  // Gemini API (/api/chat) üzerinden canlı cevap al
   async function nazliSoruSor(soru) {
     mesajEkle("kullanici", soru);
     const yukleniyorEl = mesajEkle("bot", METINLER[aktifDil].dusunuyor);
@@ -537,12 +532,16 @@
     el("btn-tr")?.addEventListener("click", () => dilAyarla("tr"));
     el("btn-en")?.addEventListener("click", () => dilAyarla("en"));
     el("btn-rota")?.addEventListener("click", () => {
+      cikarilanIds.clear();
       rotaCalistir();
       el("rota-baslik")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
     ["sure", "gun-sayisi", "butce", "ilgi", "mesafe", "baslangic-saati"].forEach((id) => {
-      el(id)?.addEventListener("change", rotaCalistir);
+      el(id)?.addEventListener("change", () => {
+        cikarilanIds.clear();
+        rotaCalistir();
+      });
     });
 
     document.querySelectorAll("#hizli-cipler .cip-btn").forEach((btn) => {

@@ -1,25 +1,5 @@
 // Bursa Turizm Ofisi - Rota Motoru, İnteraktif Leaflet Haritası & Nazlı Asistan (Gemini API Entegreli)
 (() => {
-  function mesafeKm(a, b) {
-    const R = 6371;
-    const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-    const dLng = ((b.lng - a.lng) * Math.PI) / 180;
-    const lat1 = (a.lat * Math.PI) / 180;
-    const lat2 = (b.lat * Math.PI) / 180;
-
-    const x =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
-
-    return 2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-  }
-
-  function tarihEkleGun(isoTarih, gunFarki) {
-    const [y, m, d] = (isoTarih || "").split("-").map(Number);
-    const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1));
-    dt.setUTCDate(dt.getUTCDate() + gunFarki);
-    return dt.toISOString().slice(0, 10);
-  }
   const METINLER = {
     tr: {
       hosgeldin: "Merhaba! Ben Nazlı. Bütçene, sürene ve ilgi alanına göre Bursa rotanı planlayabilirim.",
@@ -413,18 +393,15 @@
     });
   }
 
- function filtreOku() {
-    const bugunISO = new Date().toISOString().slice(0, 10);
+  function filtreOku() {
     return {
       sure: el("sure")?.value || "tam",
       gunSayisi: Number(el("gun-sayisi")?.value || 1),
       butce: el("butce")?.value || "orta",
       ilgi: el("ilgi")?.value || "hepsi",
       mesafe: el("mesafe")?.value || "az",
-      baslangicSaati: el("baslangic-saati")?.value || "09:00",
-      baslangicTarihi: el("baslangic-tarihi")?.value || bugunISO
+      baslangicSaati: el("baslangic-saati")?.value || "09:00"
     };
-  }
   }
 
   function rotaCalistir() {
@@ -700,4 +677,4 @@
     olaylariBagla();
     dilAyarla("tr");
   });
-})();
+})();    

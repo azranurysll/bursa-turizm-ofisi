@@ -30,5 +30,8 @@ Bursa ziyaretçileri için süre, gün sayısı (1–7), bütçe, ilgi alanı ve
 - Üretilen tüm kodlar geliştiriciler tarafından incelenmiş, düzenlenmiş ve canlı ortamda test edilmiştir.
 - Depoda herhangi bir gizli API anahtarı veya hassas kişisel veri bulunmamaktadır.
 
+## İstem (Prompt) Günlüğü
+Proje geliştirme sürecinde kullanılan başlıca istemler ve iterasyonlar için [`PROMPTS.md`](./PROMPTS.md) dosyasına bakabilirsiniz.
+
 ## Geliştiriciler
 - **Azranur Uysalol** & **Elif Berra Öz**

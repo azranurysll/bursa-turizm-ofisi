@@ -1,4 +1,4 @@
-// Bursa Turizm Ofisi - Mekân Veritabanı (2027 Fiyatlar & Güvenli Ulaşım Yönlendirmesi)
+// Bursa Turizm Ofisi - Mekân Veritabanı (2027 Fiyatlar, Güvenli Ulaşım & Yemek/Mekân Önerileri)
 const BURSA_MEKANLAR = [
   {
     id: "ulu-cami",
@@ -15,6 +15,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Şehreküstü (BursaRay) / Ulu Cami (T1)",
     hatlar: ["BursaRay (Şehreküstü)", "T1 Tramvay (Ulu Cami)"],
     aktarmaNotu: "BursaRay Şehreküstü istasyonunda inip kısa yürüyüşle ulaşabilirsiniz. Güncel otobüs hatları için Google Maps veya BURULAŞ uygulamasını kontrol edin.",
+    yemekOneri: {
+      tr: "İskender kebap & şıra (Kebapçı İskender – Mavi Dükkan) veya Kayhan Pideli Köfte (Tarihi Kayhan Çarşısı)",
+      en: "Iskender kebab & shira (Kebapçı İskender – Blue Shop) or Kayhan Pita Meatballs (Historical Kayhan Bazaar)"
+    },
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Yıldırım Bayezid tarafından yaptırılan 20 kubbeli anıtsal Osmanlı eseri ve hat sanatı koleksiyonu.",
@@ -36,6 +40,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Şehreküstü (BursaRay) / Heykel (T1)",
     hatlar: ["BursaRay (Şehreküstü)", "T1 Tramvay (Heykel)"],
     aktarmaNotu: "Ulu Cami çıkışından yürüme mesafesindedir. Güncel otobüs hatları için Google Maps veya BURULAŞ uygulamasını kontrol edin.",
+    yemekOneri: {
+      tr: "Avluda Türk kahvesi & çay molası (Koza Han Çay Ocakları) veya yanında Tahinli Pide (Tarihi Abdal Fırını)",
+      en: "Turkish coffee & tea in the courtyard (Koza Han Tea Houses) or Tahini Pide (Abdal Bakery)"
+    },
     mahalle: "Osmangazi",
     aciklama: {
       tr: "İpek kumaşlar, şallar ve avludaki çay ocaklarıyla Bursa'nın kalbi.",
@@ -57,6 +65,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Yeşil Bölgesi",
     hatlar: ["Güncel hat için Google Maps / BURULAŞ"],
     aktarmaNotu: "Heykel/Merkez yönünden yürüyüş veya toplu taşımayla ulaşabilirsiniz. Güncel otobüs hatları ve saatler için alttaki Google Maps bağlantısını kullanın.",
+    yemekOneri: {
+      tr: "Manzaralı çay & tost molası (Yeşil Kahve) veya Bursa usulü Cantık (Yeşil Pide)",
+      en: "Tea & snack with a view (Yeşil Coffee House) or Bursa-style Cantık (Yeşil Pide)"
+    },
     mahalle: "Yeşil",
     aciklama: {
       tr: "Turkuaz İznik çinileriyle bezeli türbe ve panoramik şehir manzarası.",
@@ -78,6 +90,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Cumalıkızık-Değirmenönü (BursaRay)",
     hatlar: ["BursaRay (Kestel yönü)", "Aktarma: Dolmuş / Otobüs"],
     aktarmaNotu: "BursaRay ile Cumalıkızık-Değirmenönü istasyonuna gidip köy yönlü aktarma kullanabilirsiniz. Güncel hat ve saatler için Google Maps veya BURULAŞ'ı kontrol edin.",
+    yemekOneri: {
+      tr: "Serpme köy kahvaltısı & ev yapımı reçel (Narlı Bahçe, Mavi Boncuk veya Taşlı Konak)",
+      en: "Traditional village breakfast & homemade jams (Narlı Bahçe, Mavi Boncuk, or Taşlı Konak)"
+    },
     mahalle: "Yıldırım",
     aciklama: {
       tr: "UNESCO miras listesindeki 700 yıllık Osmanlı köyü, Arnavut kaldırımları ve kahvaltı sofraları.",
@@ -99,6 +115,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Teferrüç İstasyonu",
     hatlar: ["Güncel hat için Google Maps / BURULAŞ"],
     aktarmaNotu: "Merkezden Teferrüç Teleferik İstasyonu'na giden güncel otobüs hatları ve saatler için alttaki Google Maps bağlantısını veya BURULAŞ uygulamasını kontrol edin.",
+    yemekOneri: {
+      tr: "Sarıalan'da sucuk ekmek & sıcak salep (Sarıalan Yayla Tesisleri / Dağ Evleri)",
+      en: "Grilled sujuk sandwich & hot salep at Sarıalan (Sarıalan Plateau Cafes)"
+    },
     mahalle: "Teferrüç",
     aciklama: {
       tr: "Orman denizinin üzerinden Sarıalan ve Oteller Bölgesi'ne uzanan teleferik hattı.",
@@ -120,6 +140,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Osmangazi (BursaRay) / Tophane (T1)",
     hatlar: ["BursaRay (Osmangazi)", "T1 Tramvay (Tophane)"],
     aktarmaNotu: "Osmangazi istasyonundan veya Ulu Cami'den yürüyerek ulaşabilirsiniz. Güncel otobüs hatları için Google Maps veya BURULAŞ uygulamasını kontrol edin.",
+    yemekOneri: {
+      tr: "Şehir manzaralı çay & kahve (Tophane Parkı Çay Bahçesi / Büyükşehir Sosyal Tesisleri)",
+      en: "Tea & coffee overlooking the city (Tophane Park Tea Garden)"
+    },
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Osman Gazi ve Orhan Gazi türbeleriyle Bursa ovasına bakan seyir terası.",
@@ -141,6 +165,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Emirsultan Bölgesi",
     hatlar: ["Güncel hat için Google Maps / BURULAŞ"],
     aktarmaNotu: "Yeşil veya Merkez yönünden toplu taşımayla ulaşabilirsiniz. Güncel otobüs hatları ve saatler için alttaki Google Maps bağlantısını kullanın.",
+    yemekOneri: {
+      tr: "Avlu çevresinde kestane şekeri, simit & çay (Emir Sultan Meydanı çay bahçeleri)",
+      en: "Candied chestnuts, simit & tea around the square (Emir Sultan Tea Gardens)"
+    },
     mahalle: "Emirsultan",
     aciklama: {
       tr: "Tarihi çarşı dokusu ve huzurlu avlusuyla kentin simge duraklarından.",
@@ -162,6 +190,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Kayhan (T1) / Heykel",
     hatlar: ["T1 Tramvay (Kayhan)"],
     aktarmaNotu: "Heykel'den yürüme mesafesindedir veya T1 tramvayı ile Kayhan durağında inebilirsiniz.",
+    yemekOneri: {
+      tr: "Butik kahve & tatlı molası (Irgandı Sanat Kafeleri) veya yakında Pideli Köfte (Kayhan Çarşısı)",
+      en: "Boutique coffee & dessert (Irgandı Bridge Cafes) or nearby Pita Meatballs (Kayhan Bazaar)"
+    },
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Dünyadaki nadir kapalı çarşılı köprülerden biri; cam, çini ve el sanatları atölyeleri.",
@@ -183,6 +215,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Şehreküstü (BursaRay)",
     hatlar: ["BursaRay (Şehreküstü)", "T1 Tramvay"],
     aktarmaNotu: "Şehreküstü istasyonundan kısa yürüyüşle çarşı girişine ulaşabilirsiniz.",
+    yemekOneri: {
+      tr: "Taze Kestane Şekeri tadımı (Kafkas / Ünlü) & Tahinli Pide (Tarihi Abdal Fırını)",
+      en: "Candied chestnuts (Kafkas / Ünlü) & Tahini Pide (Abdal Bakery)"
+    },
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Kestane şekeri, havlu, baharat ve el dövmesi bakır alışverişi için ideal.",
@@ -204,6 +240,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Botanik Park Bölgesi",
     hatlar: ["Güncel hat için Google Maps / BURULAŞ"],
     aktarmaNotu: "Merkezden Botanik Park yönüne giden güncel otobüs hatları ve saatler için alttaki Google Maps bağlantısını veya BURULAŞ uygulamasını kontrol edin.",
+    yemekOneri: {
+      tr: "İskender veya ızgara çeşitleri (Botanik Park İskender / Park İçi Kır Bahçeleri & Çay)",
+      en: "Iskender kebab or grilled dishes (Botanik Park Iskender / Garden Cafes)"
+    },
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Göletleri, tematik bahçeleri ve yürüyüş yollarıyla geniş şehir parkı.",
@@ -225,6 +265,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "İnkaya Çınarı",
     hatlar: ["Güncel hat için Google Maps / BURULAŞ"],
     aktarmaNotu: "Çekirge/Uludağ yolu yönüne giden güncel otobüs hatları ve saatler için alttaki Google Maps bağlantısını veya BURULAŞ uygulamasını kontrol edin.",
+    yemekOneri: {
+      tr: "Çınar altında gözleme, ayran & semaver çay (İnkaya Tarihi Çınar Çay Bahçesi)",
+      en: "Gözleme, ayran & samovar tea under the ancient tree (İnkaya Tea Garden)"
+    },
     mahalle: "Osmangazi",
     aciklama: {
       tr: "600 yılı aşkın yaşıyla gölgesinde çay ve gözleme molası verebileceğin anıt ağaç.",
@@ -246,6 +290,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Üniversite (BursaRay) + Otobüs Aktarması",
     hatlar: ["BursaRay (Üniversite yönü)", "Güncel otobüs için Google Maps / BURULAŞ"],
     aktarmaNotu: "BursaRay ile Üniversite yönüne gidip Gölyazı yönlü otobüs aktarması yapabilirsiniz. Güncel hat ve saatler için Google Maps veya BURULAŞ'ı kontrol edin.",
+    yemekOneri: {
+      tr: "Göl kenarında taze turna balığı / balık ekmek & gözleme (Ağlayan Çınar Kıyısı Restoranları)",
+      en: "Fresh lake fish sandwich & gözleme by the lake (Weeping Plane Tree Shore Restaurants)"
+    },
     mahalle: "Nilüfer",
     aciklama: {
       tr: "Uluabat Gölü kıyısında balıkçı tekneleri, Ağlayan Çınar ve gün batımı manzarası.",
@@ -267,6 +315,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Muradiye / Osmangazi (BursaRay)",
     hatlar: ["BursaRay (Osmangazi)", "Güncel otobüs için Google Maps / BURULAŞ"],
     aktarmaNotu: "Osmangazi istasyonundan yürüyüşle veya Muradiye yönlü otobüslerle ulaşabilirsiniz. Güncel hatlar için Google Maps'i kontrol edin.",
+    yemekOneri: {
+      tr: "Tarihi konak bahçesinde kahve veya ev yemeği (Muradiye Kültür Parkı / Çevredeki Konak Kafeler)",
+      en: "Coffee or home-style meal in historic mansion gardens (Muradiye Cafes)"
+    },
     mahalle: "Muradiye",
     aciklama: {
       tr: "Şehzade türbeleri ve sakin bahçesiyle Osmanlı mimarisinin zarif durağı.",
@@ -288,6 +340,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Heykel (T1) / Şehreküstü (BursaRay)",
     hatlar: ["T1 Tramvay (Heykel)", "BursaRay (Şehreküstü)"],
     aktarmaNotu: "T1 tramvayı ile Heykel durağında inin veya Şehreküstü istasyonundan yürüyün.",
+    yemekOneri: {
+      tr: "İskender Kebap (Uludağ Kebapçısı / Cemal & Cemil Usta – Heykel) veya Bursa süt helvası",
+      en: "Iskender Kebab (Uludağ Kebapçısı – Heykel) or Bursa milk halva"
+    },
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Heykel Meydanı'nda kentin tarihini, bıçakçılığını ve gündelik yaşamını anlatan müze.",
@@ -309,6 +365,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Emek (BursaRay) + Mudanya Aktarması",
     hatlar: ["BursaRay (Emek yönü)", "Güncel otobüs için Google Maps / BURULAŞ"],
     aktarmaNotu: "BursaRay ile Emek son durağa gidip Mudanya yönlü otobüs aktarması yapabilirsiniz. Güncel hat ve saatler için Google Maps veya BURULAŞ'ı kontrol edin.",
+    yemekOneri: {
+      tr: "Deniz kenarında taze balık / meze (Mudanya Sahil Balıkçıları) & sahilde çay/dondurma",
+      en: "Fresh seafood by the sea (Mudanya Coastal Fish Restaurants) & seaside tea"
+    },
     mahalle: "Mudanya",
     aciklama: {
       tr: "Marmara kıyısında sahil yürüyüşü, tarihi ahşap konaklar ve deniz havası.",
@@ -330,6 +390,10 @@ const BURSA_MEKANLAR = [
     merkezDurak: "Şehreküstü (BursaRay)",
     hatlar: ["BursaRay (Şehreküstü)", "T1 Tramvay"],
     aktarmaNotu: "Şehreküstü istasyonunda inip kısa yürüyüşle çarşıya ulaşabilirsiniz.",
+    yemekOneri: {
+      tr: "Çarşı içi Cantık & Pide (Tarihi Çarşı Fırınları) veya geleneksel şıra/boza molası",
+      en: "Local Cantık & Pide (Historical Bazaar Bakeries) or traditional boza/shira"
+    },
     mahalle: "Osmangazi",
     aciklama: {
       tr: "Yerel lezzetler, peynir-zeytin tezgâhları ve geleneksel çarşı atmosferi.",

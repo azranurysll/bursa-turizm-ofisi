@@ -22,28 +22,6 @@
             border-color: #146c43;
             box-shadow: 0 0 0 3px rgba(20, 108, 67, 0.14);
         }
-        .konum-satir {
-            display: flex;
-            gap: 6px;
-            align-items: center;
-        }
-        .konum-satir select {
-            flex: 1;
-        }
-        .gps-btn {
-            padding: 10px 11px;
-            border: 1px solid #146c43;
-            background: #f0f9f4;
-            color: #0b4628;
-            border-radius: 10px;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .gps-btn:hover {
-            background: #dcfce7;
-        }
     </style>
 </head>
 <body>
@@ -77,7 +55,7 @@
     <div class="hero-icerik">
         <span class="hero-rozet" id="hero-rozet">Yeşil Bursa · Kişisel Rehber</span>
         <h2 id="hero-baslik">Bursa'da vaktini en güzel rotayla değerlendir</h2>
-        <p id="hero-aciklama">Süreni, bütçeni, başlangıç ve bitiş noktanı seç; açılış saatlerine ve mesafeye göre sana özel rota oluşturalım.</p>
+        <p id="hero-aciklama">Süreni, bütçeni ve ilgi alanını seç; açılış saatlerine ve mesafeye göre sana özel rota oluşturalım.</p>
     </div>
 </section>
 
@@ -90,22 +68,6 @@
         </div>
 
         <div class="filtre-izgara">
-            <div class="filtre-grup">
-                <label for="baslangic-noktasi" id="lbl-baslangic">Başlangıç Noktası</label>
-                <div class="konum-satir">
-                    <select id="baslangic-noktasi"></select>
-                    <button type="button" class="gps-btn" id="btn-gps-bas" title="Konumumu Başlangıç Yap">📍 GPS</button>
-                </div>
-            </div>
-
-            <div class="filtre-grup">
-                <label for="bitis-noktasi" id="lbl-bitis">Bitiş Noktası</label>
-                <div class="konum-satir">
-                    <select id="bitis-noktasi"></select>
-                    <button type="button" class="gps-btn" id="btn-gps-bit" title="Konumumu Bitiş Yap">📍 GPS</button>
-                </div>
-            </div>
-
             <div class="filtre-grup">
                 <label for="sure" id="lbl-sure">Süre</label>
                 <select id="sure">

@@ -1,4 +1,4 @@
-// Bursa Turizm Ofisi - Rota Motoru, Gerçekçi Bütçe Kırılımı, Yer Değiştirme, Ulaşım Detayı & Nazlı Asistan
+// Bursa Turizm Ofisi - Rota Motoru, Yemek/Mekân Önerileri, Gerçekçi Bütçe Kırılımı, Yer Değiştirme, Ulaşım Detayı & Nazlı Asistan
 (() => {
   const METINLER = {
     tr: {
@@ -14,6 +14,7 @@
       cikar: "Çıkar",
       yukari: "Yukarı taşı",
       asagi: "Aşağı taşı",
+      yemekEtiket: "Yemek & Mekân Önerisi",
       kopyalandi: "Rota panoya kopyalandı!",
       paylasBaslik: "Bursa Turizm Ofisi Rotam",
       dusunuyor: "Nazlı düşünüyor...",
@@ -40,6 +41,7 @@
       cikar: "Remove",
       yukari: "Move up",
       asagi: "Move down",
+      yemekEtiket: "Food & Venue Tip",
       kopyalandi: "Itinerary copied to clipboard!",
       paylasBaslik: "My Bursa Tourism Office Itinerary",
       dusunuyor: "Nazlı is thinking...",
@@ -144,7 +146,6 @@
 
     for (let gun = 1; gun <= gunSayisi; gun++) {
       const gunTarihi = tarihEkleGun(filtre.baslangicTarihi, gun - 1);
-      // Bursa merkez (Ulu Cami) referans alınır
       let sonKonum = { lat: 40.1836, lng: 29.0609 };
       let saatDk = baslangicDk;
       let toplamSaat = 0;
@@ -396,6 +397,9 @@
           const rozetMetin = d.acikDurum ? t.acik : t.kapali;
           const yukariStil = i === 0 ? `disabled style="opacity:0.4;cursor:default;${okStil}"` : `style="${okStil}"`;
           const asagiStil = i === g.duraklar.length - 1 ? `disabled style="opacity:0.4;cursor:default;${okStil}"` : `style="${okStil}"`;
+          const yemekSatiri = d.yemekOneri && d.yemekOneri[aktifDil]
+            ? `<div style="margin:6px 0 8px;padding:7px 10px;background:#fefce8;border:1px solid #fde047;border-radius:8px;font-size:0.82rem;color:#422006;">🍽️ <strong>${t.yemekEtiket}:</strong> ${d.yemekOneri[aktifDil]}</div>`
+            : "";
 
           parcalar.push(`
             <article class="rota-kart" data-gun="${g.gun}" data-id="${d.id}" data-lat="${d.lat}" data-lng="${d.lng}">
@@ -407,6 +411,7 @@
                 <button type="button" class="btn-cikar" data-id="${d.id}">${t.cikar}</button>
               </div>
               <p class="rota-aciklama">${d.aciklama[aktifDil]}</p>
+              ${yemekSatiri}
               <div class="rota-meta">
                 <span>${d.varis}–${d.cikis} (${d.acilis}–${d.kapanis})</span>
                 <span>${d.ucretTl === 0 ? (aktifDil === "tr" ? "Ücretsiz" : "Free") : `${d.ucretTl} ${t.tlBirim}`}</span>
@@ -544,7 +549,8 @@
     sonRota.forEach((g) => {
       satirlar.push(`\n${t.gunEtiket(g.gun)}:`);
       g.duraklar.forEach((d, idx) => {
-        satirlar.push(`${idx + 1}. ${d.ad[aktifDil]} (${d.varis}-${d.cikis}) - ${googleMapsLinki(d)}`);
+        const yemek = d.yemekOneri && d.yemekOneri[aktifDil] ? ` | 🍽️ ${d.yemekOneri[aktifDil]}` : "";
+        satirlar.push(`${idx + 1}. ${d.ad[aktifDil]} (${d.varis}-${d.cikis})${yemek} - ${googleMapsLinki(d)}`);
       });
     });
     return satirlar.join("\n");
@@ -576,8 +582,13 @@
     const q = soru.toLowerCase();
     if (q.includes("ulu cami") || q.includes("grand mosque")) {
       return aktifDil === "tr"
-        ? "Ulu Cami 05:00–22:00 arası açık ve ücretsizdir; sabah erken saatte Koza Han ile birleştirebilirsin."
-        : "Grand Mosque is open 05:00–22:00 and free; pairs well with Koza Han in the morning.";
+        ? "Ulu Cami 05:00–22:00 arası açık ve ücretsizdir; çıkışta Kebapçı İskender veya Kayhan Pideli Köfte deneyebilirsin."
+        : "Grand Mosque is open 05:00–22:00 and free; try Kebapçı İskender or Kayhan Pita Meatballs nearby.";
+    }
+    if (q.includes("yemek") || q.includes("food") || q.includes("eat")) {
+      return aktifDil === "tr"
+        ? "Bursa'da İskender Kebap (Kebapçı İskender / Uludağ Kebapçısı), Pideli Köfte (Kayhan), Cantık ve Tahinli Pide (Abdal Fırını) mutlaka denenmeli."
+        : "In Bursa, try Iskender Kebab, Kayhan Pita Meatballs, Cantık, and Tahini Pide (Abdal Bakery).";
     }
     if (q.includes("cumalıkızık") || q.includes("cumalikizik")) {
       return aktifDil === "tr"

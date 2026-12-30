@@ -1,4 +1,4 @@
-// Bursa Turizm Ofisi - Rota Motoru, Yemek/Mekân Önerileri, Gerçekçi Bütçe Kırılımı, Yer Değiştirme, Ulaşım Detayı & Nazlı Asistan
+// Bursa Turizm Ofisi - Rota Motoru, Yemek/Mekân Önerileri (Filtreli), Gerçekçi Bütçe Kırılımı, Yer Değiştirme, Ulaşım Detayı & Nazlı Asistan
 (() => {
   const METINLER = {
     tr: {
@@ -387,6 +387,8 @@
       return;
     }
 
+    const ilgi = el("ilgi")?.value || "hepsi";
+    const yemekGoster = ilgi === "hepsi" || ilgi === "alisveris";
     const okStil = "border:1px solid #cbd5e1;background:#fff;color:#0b4628;border-radius:6px;padding:1px 6px;font-size:0.76rem;font-weight:700;cursor:pointer;margin-left:4px;";
 
     kapsayici.innerHTML = gunler
@@ -397,7 +399,7 @@
           const rozetMetin = d.acikDurum ? t.acik : t.kapali;
           const yukariStil = i === 0 ? `disabled style="opacity:0.4;cursor:default;${okStil}"` : `style="${okStil}"`;
           const asagiStil = i === g.duraklar.length - 1 ? `disabled style="opacity:0.4;cursor:default;${okStil}"` : `style="${okStil}"`;
-          const yemekSatiri = d.yemekOneri && d.yemekOneri[aktifDil]
+          const yemekSatiri = yemekGoster && d.yemekOneri && d.yemekOneri[aktifDil]
             ? `<div style="margin:6px 0 8px;padding:7px 10px;background:#fefce8;border:1px solid #fde047;border-radius:8px;font-size:0.82rem;color:#422006;">🍽️ <strong>${t.yemekEtiket}:</strong> ${d.yemekOneri[aktifDil]}</div>`
             : "";
 
@@ -545,11 +547,13 @@
 
   function rotaMetniOlustur() {
     const t = METINLER[aktifDil];
+    const ilgi = el("ilgi")?.value || "hepsi";
+    const yemekGoster = ilgi === "hepsi" || ilgi === "alisveris";
     const satirlar = [t.paylasBaslik];
     sonRota.forEach((g) => {
       satirlar.push(`\n${t.gunEtiket(g.gun)}:`);
       g.duraklar.forEach((d, idx) => {
-        const yemek = d.yemekOneri && d.yemekOneri[aktifDil] ? ` | 🍽️ ${d.yemekOneri[aktifDil]}` : "";
+        const yemek = yemekGoster && d.yemekOneri && d.yemekOneri[aktifDil] ? ` | 🍽️ ${d.yemekOneri[aktifDil]}` : "";
         satirlar.push(`${idx + 1}. ${d.ad[aktifDil]} (${d.varis}-${d.cikis})${yemek} - ${googleMapsLinki(d)}`);
       });
     });

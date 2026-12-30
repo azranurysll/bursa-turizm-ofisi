@@ -1,4 +1,4 @@
-// Bursa Turizm Ofisi - Rota Motoru, GPS, Aktarmalı Durak/Hat Detayı, Gerçekçi Bütçe & Nazlı Asistan
+// Bursa Turizm Ofisi - Rota Motoru, Opsiyonel Başlangıç/Bitiş & GPS Yönlendirme, Aktarmalı Detay, Gerçekçi Bütçe & Nazlı Asistan
 (() => {
   const METINLER = {
     tr: {
@@ -17,6 +17,8 @@
       kopyalandi: "Rota panoya kopyalandı!",
       paylasBaslik: "Bursa Turizm Ofisi Rotam",
       dusunuyor: "Nazlı düşünüyor...",
+      otomatikBas: "Önerilen Rota (Otomatik)",
+      otomatikBit: "Fark etmez (Otomatik)",
       konumum: "Mevcut Konumum (GPS)",
       gpsHata: "Konum alınamadı. Tarayıcı konum iznini kontrol edin.",
       haritaNot: "Numaralı pinlere veya üstteki duraklara tıklayarak detay görebilirsin",
@@ -45,6 +47,8 @@
       kopyalandi: "Itinerary copied to clipboard!",
       paylasBaslik: "My Bursa Tourism Office Itinerary",
       dusunuyor: "Nazlı is thinking...",
+      otomatikBas: "Suggested Route (Auto)",
+      otomatikBit: "Any (Auto)",
       konumum: "My Location (GPS)",
       gpsHata: "Could not get location. Check browser permission.",
       haritaNot: "Click numbered pins or stops above for details",
@@ -116,11 +120,13 @@
   }
 
   function mekanBul(id, tip) {
+    if (!id || id === "__auto__") return null;
     if (id === "__gps__") {
       if (tip === "bas" && gpsBas) return gpsBas;
       if (tip === "bit" && gpsBit) return gpsBit;
+      return null;
     }
-    return BURSA_MEKANLAR.find((m) => m.id === id) || BURSA_MEKANLAR[0];
+    return BURSA_MEKANLAR.find((m) => m.id === id) || null;
   }
 
   function baslangicBitisDoldur() {
@@ -128,21 +134,27 @@
     const bitSel = el("bitis-noktasi");
     if (!basSel || !bitSel) return;
 
-    const oncekiBas = basSel.value || "ulu-cami";
-    const oncekiBit = bitSel.value || "tophane-saat";
+    const oncekiBas = basSel.value || "__auto__";
+    const oncekiBit = bitSel.value || "__auto__";
     const t = METINLER[aktifDil];
 
+    const otoBasOpt = `<option value="__auto__">✨ ${t.otomatikBas}</option>`;
+    const otoBitOpt = `<option value="__auto__">✨ ${t.otomatikBit}</option>`;
     const gpsBasOpt = gpsBas ? `<option value="__gps__">📍 ${t.konumum}</option>` : "";
     const gpsBitOpt = gpsBit ? `<option value="__gps__">📍 ${t.konumum}</option>` : "";
     const listeHtml = BURSA_MEKANLAR
       .map((m) => `<option value="${m.id}">${m.ad[aktifDil]}</option>`)
       .join("");
 
-    basSel.innerHTML = gpsBasOpt + listeHtml;
-    bitSel.innerHTML = gpsBitOpt + listeHtml;
+    basSel.innerHTML = otoBasOpt + gpsBasOpt + listeHtml;
+    bitSel.innerHTML = otoBitOpt + gpsBitOpt + listeHtml;
 
-    basSel.value = oncekiBas === "__gps__" && gpsBas ? "__gps__" : (BURSA_MEKANLAR.some((m) => m.id === oncekiBas) ? oncekiBas : "ulu-cami");
-    bitSel.value = oncekiBit === "__gps__" && gpsBit ? "__gps__" : (BURSA_MEKANLAR.some((m) => m.id === oncekiBit) ? oncekiBit : "tophane-saat");
+    basSel.value = oncekiBas === "__gps__" && gpsBas
+      ? "__gps__"
+      : (BURSA_MEKANLAR.some((m) => m.id === oncekiBas) ? oncekiBas : "__auto__");
+    bitSel.value = oncekiBit === "__gps__" && gpsBit
+      ? "__gps__"
+      : (BURSA_MEKANLAR.some((m) => m.id === oncekiBit) ? oncekiBit : "__auto__");
   }
 
   function gpsKonumAl(tip) {
@@ -211,7 +223,8 @@
 
     for (let gun = 1; gun <= gunSayisi; gun++) {
       const gunTarihi = tarihEkleGun(filtre.baslangicTarihi, gun - 1);
-      let sonKonum = { lat: basMekan.lat, lng: basMekan.lng };
+      // Başlangıç seçilmediyse Bursa Merkez (Ulu Cami) referans alınır
+      let sonKonum = basMekan ? { lat: basMekan.lat, lng: basMekan.lng } : { lat: 40.1836, lng: 29.0609 };
       let saatDk = baslangicDk;
       let toplamSaat = 0;
       const hamDuraklar = [];
@@ -267,7 +280,8 @@
         saatDk = bitisDk + 15;
       }
 
-      if (hamDuraklar.length >= 2) {
+      // Sadece bitiş noktası özellikle seçildiyse son durağı ona yakın olanla bitir
+      if (bitMekan && hamDuraklar.length >= 2) {
         let enYakinIdx = 1;
         let enKisa = mesafeKm(hamDuraklar[1], bitMekan);
         for (let i = 2; i < hamDuraklar.length; i++) {
@@ -321,8 +335,8 @@
     const filtre = filtreOku();
     gunSaatleriniYenile(gunObj, filtre.baslangicSaati);
     kpiGuncelle(sonRota, filtre);
-    rotaListesiCiz(sonRota);
-    haritaGuncelle(sonRota);
+    rotaListesiCiz(sonRota, filtre);
+    haritaGuncelle(sonRota, filtre);
   }
 
   function googleMapsLinki(mekan) {
@@ -331,8 +345,12 @@
   }
 
   function ikiDurakGoogleMaps(a, b, mod) {
-    const origin = encodeURIComponent(`${a.ad[aktifDil]} Bursa`);
-    const dest = encodeURIComponent(`${b.ad[aktifDil]} Bursa`);
+    const origin = a.id === "__gps__"
+      ? `${a.lat},${a.lng}`
+      : encodeURIComponent(`${a.ad[aktifDil]} Bursa`);
+    const dest = b.id === "__gps__"
+      ? `${b.lat},${b.lng}`
+      : encodeURIComponent(`${b.ad[aktifDil]} Bursa`);
     return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=${mod}`;
   }
 
@@ -356,7 +374,7 @@
     katmanGrubu = L.layerGroup().addTo(harita);
   }
 
-  function haritaGuncelle(gunler) {
+  function haritaGuncelle(gunler, filtre) {
     if (!harita || !katmanGrubu) return;
     katmanGrubu.clearLayers();
     markerMap.clear();
@@ -365,10 +383,33 @@
     const tumNoktalar = [];
     const t = METINLER[aktifDil];
 
+    const basMekan = filtre ? mekanBul(filtre.baslangicNoktasi, "bas") : null;
+    if (basMekan) {
+      const basIcon = L.divIcon({
+        className: "bas-pin-wrapper",
+        html: `<div style="background:#111827;color:#fff;border:2px solid #fff;border-radius:999px;padding:3px 8px;font-weight:800;font-size:11px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.35);">📍 ${aktifDil === "tr" ? "Başlangıç" : "Start"}</div>`,
+        iconSize: [70, 24],
+        iconAnchor: [35, 12]
+      });
+      L.marker([basMekan.lat, basMekan.lng], { icon: basIcon })
+        .bindPopup(`<strong>${basMekan.ad[aktifDil]}</strong>`)
+        .addTo(katmanGrubu);
+      tumNoktalar.push([basMekan.lat, basMekan.lng]);
+    }
+
     gunler.forEach((g, idx) => {
       const renk = renkler[idx % renkler.length];
       const coords = g.duraklar.map((d) => [d.lat, d.lng]);
       tumNoktalar.push(...coords);
+
+      if (basMekan && idx === 0 && coords.length > 0) {
+        L.polyline([[basMekan.lat, basMekan.lng], coords[0]], {
+          color: "#111827",
+          weight: 3,
+          opacity: 0.7,
+          dashArray: "5 7"
+        }).addTo(katmanGrubu);
+      }
 
       if (coords.length > 1) {
         L.polyline(coords, {
@@ -455,7 +496,7 @@
     if (el("kpi-ulasim")) el("kpi-ulasim").textContent = t.ulasimEtiket[filtre.mesafe] || filtre.mesafe;
   }
 
-  function rotaListesiCiz(gunler) {
+  function rotaListesiCiz(gunler, filtre) {
     const kapsayici = el("rota-listesi");
     if (!kapsayici) return;
 
@@ -466,11 +507,37 @@
       return;
     }
 
+    const basMekan = filtre ? mekanBul(filtre.baslangicNoktasi, "bas") : null;
     const okStil = "border:1px solid #cbd5e1;background:#fff;color:#0b4628;border-radius:6px;padding:1px 6px;font-size:0.76rem;font-weight:700;cursor:pointer;margin-left:4px;";
 
     kapsayici.innerHTML = gunler
       .map((g) => {
         const parcalar = [];
+
+        // Kullanıcı özel bir başlangıç noktası / GPS seçtiyse ilk durağa yönlendirme bloğu ekle
+        if (basMekan && g.gun === 1 && g.duraklar.length > 0) {
+          const ilk = g.duraklar[0];
+          const km = mesafeKm(basMekan, ilk);
+          const yurunur = km < 1.6;
+          const mod = yurunur ? "walking" : "transit";
+          const ikon = yurunur ? "🚶" : "🚌";
+          const dk = yurunur ? Math.max(5, Math.round(km * 13)) : Math.max(10, Math.round(km * 4 + 8));
+          const detayId = `ulasim-baslangic`;
+
+          parcalar.push(`
+            <div class="ulasim-baglanti" style="display:flex;flex-direction:column;align-items:center;margin:2px 0 8px;">
+              <button type="button" class="ulasim-btn" data-hedef="${detayId}" style="background:#111827;border:1px solid #111827;color:#fff;border-radius:999px;padding:6px 14px;font-size:0.82rem;font-weight:700;cursor:pointer;">
+                📍 ${basMekan.ad[aktifDil]} → 1. ${ilk.ad[aktifDil]} (${ikon} ~${km.toFixed(1)} km, ${dk} dk) ▾
+              </button>
+              <div class="ulasim-detay" id="${detayId}" style="display:none;width:100%;margin-top:6px;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-left:3px solid #111827;border-radius:10px;font-size:0.83rem;color:#1e293b;line-height:1.5;">
+                <strong>${basMekan.ad[aktifDil]} → ${ilk.ad[aktifDil]}</strong><br>
+                <span>${yurunur ? (aktifDil === "tr" ? `Bulunduğunuz konumdan yürüyerek ~${dk} dk.` : `~${dk} min walk from your starting point.`) : (aktifDil === "tr" ? "Güncel otobüs/metro hattı ve canlı saatler için aşağıdaki Google Maps yol tarifini açabilirsiniz." : "Open Google Maps below for live transit lines and schedules.")}</span><br>
+                <a href="${ikiDurakGoogleMaps(basMekan, ilk, mod)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;color:#0f5f37;font-weight:700;text-decoration:underline;">${aktifDil === "tr" ? "Bulunduğum Konumdan Yol Tarifini Başlat ↗" : "Start Directions from My Location ↗"}</a>
+              </div>
+            </div>
+          `);
+        }
+
         g.duraklar.forEach((d, i) => {
           const rozetSinif = d.acikDurum ? "durum-acik" : "durum-kapali";
           const rozetMetin = d.acikDurum ? t.acik : t.kapali;
@@ -510,7 +577,7 @@
 
             const binisDurak = d.merkezDurak || d.mahalle;
             const inisDurak = sonraki.merkezDurak || sonraki.mahalle;
-            const hatlar = (sonraki.hatlar && sonraki.hatlar.length > 0) ? sonraki.hatlar.join(", ") : "Belediye Otobüsü / BursaRay";
+            const hatlar = (sonraki.hatlar && sonraki.hatlar.length > 0) ? sonraki.hatlar.join(", ") : "Google Maps / BURULAŞ";
             const aktarma = sonraki.aktarmaNotu || "";
 
             const detayIcerik = yurunur
@@ -520,14 +587,14 @@
               : (aktifDil === "tr"
                   ? `<strong>${d.ad.tr} → ${sonraki.ad.tr}</strong><br>
                      <span><b>Biniş Durağı:</b> ${binisDurak}</span><br>
-                     <span><b>Hat / Metro:</b> ${hatlar}</span><br>
+                     <span><b>Hat / Raylı Sistem:</b> ${hatlar}</span><br>
                      <span><b>İniş Durağı:</b> ${inisDurak}</span><br>
-                     <span><b>Aktarma / Not:</b> ${aktarma}</span>`
+                     <span><b>Not:</b> ${aktarma}</span>`
                   : `<strong>${d.ad.en} → ${sonraki.ad.en}</strong><br>
                      <span><b>Board at:</b> ${binisDurak}</span><br>
-                     <span><b>Line / Metro:</b> ${hatlar}</span><br>
+                     <span><b>Line / Rail:</b> ${hatlar}</span><br>
                      <span><b>Get off at:</b> ${inisDurak}</span><br>
-                     <span><b>Transfer / Note:</b> ${aktarma}</span>`);
+                     <span><b>Note:</b> ${aktarma}</span>`);
 
             parcalar.push(`
               <div class="ulasim-baglanti" style="display:flex;flex-direction:column;align-items:center;margin:-4px 0 8px;">
@@ -600,8 +667,8 @@
   function filtreOku() {
     const bugunISO = new Date().toISOString().slice(0, 10);
     return {
-      baslangicNoktasi: el("baslangic-noktasi")?.value || "ulu-cami",
-      bitisNoktasi: el("bitis-noktasi")?.value || "tophane-saat",
+      baslangicNoktasi: el("baslangic-noktasi")?.value || "__auto__",
+      bitisNoktasi: el("bitis-noktasi")?.value || "__auto__",
       sure: el("sure")?.value || "tam",
       gunSayisi: Number(el("gun-sayisi")?.value || 1),
       butce: el("butce")?.value || "orta",
@@ -616,8 +683,8 @@
     const filtre = filtreOku();
     sonRota = rotaOlustur(filtre);
     kpiGuncelle(sonRota, filtre);
-    rotaListesiCiz(sonRota);
-    haritaGuncelle(sonRota);
+    rotaListesiCiz(sonRota, filtre);
+    haritaGuncelle(sonRota, filtre);
   }
 
   function rotaMetniOlustur() {
@@ -663,13 +730,13 @@
     }
     if (q.includes("cumalıkızık") || q.includes("cumalikizik")) {
       return aktifDil === "tr"
-        ? "Cumalıkızık için 08:30–11:00 arası kahvaltı en ideal zamandır. BursaRay ile Cumalıkızık-Değirmenönü'nde inip dolmuşa aktarma yapabilirsin."
-        : "Cumalıkızık is best visited between 08:30–11:00. Take BursaRay to Cumalıkızık-Değirmenönü and transfer to a minibus.";
+        ? "Cumalıkızık için 08:30–11:00 arası kahvaltı en ideal zamandır. BursaRay ile Cumalıkızık-Değirmenönü istasyonuna gidip aktarma yapabilirsin."
+        : "Cumalıkızık is best visited between 08:30–11:00. Take BursaRay to Cumalıkızık-Değirmenönü and transfer.";
     }
     if (q.includes("teleferik") || q.includes("cable car") || q.includes("uludağ")) {
       return aktifDil === "tr"
-        ? "Bursa Teleferik genelde 08:30–19:30 çalışır; 1C, 94 veya 38B otobüsleriyle Teferrüç durağına ulaşabilirsin."
-        : "Bursa Cable Car usually runs 08:30–19:30; take bus 1C, 94, or 38B to Teferrüç.";
+        ? "Bursa Teleferik genelde 08:30–19:30 çalışır; güncel ulaşım için rota üzerindeki Google Maps bağlantısını kullanabilirsin."
+        : "Bursa Cable Car usually runs 08:30–19:30; use the Google Maps link on the route for live transit options.";
     }
     return METINLER[aktifDil].nazliVarsayilan;
   }
@@ -703,10 +770,10 @@
       "alt-baslik": "Akıllı Gezi Rotası Asistanı",
       "hero-rozet": "Yeşil Bursa · Kişisel Rehber",
       "hero-baslik": "Bursa'da vaktini en güzel rotayla değerlendir",
-      "hero-aciklama": "Süreni, bütçeni, başlangıç ve bitiş noktanı seç; açılış saatlerine ve mesafeye göre sana özel rota oluşturalım.",
+      "hero-aciklama": "Süreni, bütçeni, istersen başlangıç ve bitiş noktanı seç; açılış saatlerine ve mesafeye göre sana özel rota oluşturalım.",
       "tercih-baslik": "Gezini Kişiselleştir",
-      "lbl-baslangic": "Başlangıç Noktası",
-      "lbl-bitis": "Bitiş Noktası",
+      "lbl-baslangic": "Başlangıç Noktası (İsteğe Bağlı)",
+      "lbl-bitis": "Bitiş Noktası (İsteğe Bağlı)",
       "lbl-sure": "Süre",
       "opt-sure-1": "2–3 Saat",
       "opt-sure-2": "Yarım Gün (4–5 Saat)",
@@ -744,10 +811,10 @@
       "alt-baslik": "Smart Travel Route Assistant",
       "hero-rozet": "Green Bursa · Personal Guide",
       "hero-baslik": "Make the most of your time in Bursa with the best route",
-      "hero-aciklama": "Choose your duration, budget, start and end points; we'll build a custom route based on opening hours and distance.",
+      "hero-aciklama": "Choose your duration, budget, and optional start/end points; we'll build a custom route based on opening hours and distance.",
       "tercih-baslik": "Personalize Your Trip",
-      "lbl-baslangic": "Start Point",
-      "lbl-bitis": "End Point",
+      "lbl-baslangic": "Start Point (Optional)",
+      "lbl-bitis": "End Point (Optional)",
       "lbl-sure": "Duration",
       "opt-sure-1": "2–3 Hours",
       "opt-sure-2": "Half Day (4–5 Hours)",

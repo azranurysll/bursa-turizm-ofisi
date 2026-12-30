@@ -19,23 +19,6 @@
 - "bursa-turizm-ofisi.vercel.app sitesinin masaüstü ekran görüntülerini (hero, filtre paneli, rota kartları, KPI bütçe kırılımı, canlı harita ve Nazlı asistan) hizalama, okunabilirlik ve renk uyumu açısından incele; görsel veya işlevsel bir eksiklik varsa belirt."
 - "Projenin tüm özelliklerini, kullanılan teknolojileri, dosya yapısını (`index.html`, `style.css`, `data.js`, `script.js`) ve yapay zekâ kullanım bildirimini içeren, kısa ama eksiksiz bir `README.md` dosyası ile ödev teslim formu için 'Hocaya not' metni hazırla."
 
-1. Rota Motoru ve Zaman/Mesafe Mantığı
-"Bursa Turizm Ofisi web uygulamasında rotaOlustur fonksiyonunu en yakın komşu (mesafeKm) sıralaması ve açılış/kapanış saat pencerelerine göre hizalama yapacak şekilde güncelle; erken saatlerde mekanı elemek yerine açılışına çek."
-
-"Statik HTML/CSS yapısını bozmadan yalnızca script.js içinde çok günlük (tarihEkleGun) ve saat aralığına duyarlı rota oluşturma mantığı kur."
-
-2. Durak Yönetimi ve Canlı Senkronizasyon
-"Rota kartlarına durak çıkarma (mekanCikar / cikarilanIds) özelliği ekle; bir durak silindiğinde o günün toplam saati, KPI kutuları (durak, süre, bütçe) ve Leaflet harita pinleri anında güncellensin."
-
-3. Bütçe Filtreleme ve Çok Dilli Arayüz
-"Bütçe <select> kutusuna index.html değiştirmeden Türkçe ve İngilizce destekli Ücretsiz, Az, Orta, Yüksek ve Sınırsız seçeneklerini ekle ve filtreleMekanlar içindeki ücret sınırlarını buna göre güncelle."
-
-4. Harita ve Günlük Kartlar Arası Toplu Taşıma
-"Toplu taşıma seçildiğinde duraklar arasındaki hat/aktarma bilgisini haritayı boğmadan göster; 1. gün, 2. gün kartlarının arasına tıklanabilir ulaşım simgesi koy ve açılan kutuda otobüs/metro/aktarma açıklamasıyla Google Maps toplu taşıma bağlantısı sun."
-
-5. Hata Ayıklama ve Entegrasyon
-"script.js içindeki tanımsız yardımcı fonksiyonları (mesafeKm, tarihEkleGun) ve eksik baslangicTarihi alanını tamamlayarak Leaflet haritasının boş kalma sorununu çöz."
-
 ---
 
 ## İterasyonlar, Denemeler ve Geri Alınan Düzenlemeler

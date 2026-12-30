@@ -19,6 +19,18 @@
 - "bursa-turizm-ofisi.vercel.app sitesinin masaüstü ekran görüntülerini (hero, filtre paneli, rota kartları, KPI bütçe kırılımı, canlı harita ve Nazlı asistan) hizalama, okunabilirlik ve renk uyumu açısından incele; görsel veya işlevsel bir eksiklik varsa belirt."
 - "Projenin tüm özelliklerini, kullanılan teknolojileri, dosya yapısını (`index.html`, `style.css`, `data.js`, `script.js`) ve yapay zekâ kullanım bildirimini içeren, kısa ama eksiksiz bir `README.md` dosyası ile ödev teslim formu için 'Hocaya not' metni hazırla."
 
+## 6. En Yakın Komşu Rota Motoru ve Saat Penceresi Hizalama
+- **İlk İstem (Ekleme):** "Bursa Turizm Ofisi web uygulamasında `rotaOlustur` fonksiyonunu en yakın komşu (`mesafeKm`) sıralaması ve açılış/kapanış saat pencerelerine göre hizalama yapacak şekilde güncelle; erken saatlerde mekanı elemek yerine açılışına çek."
+- **Düzenleme İstemi (Çok Günlü Tarih & Hata Ayıklama):** "Statik HTML/CSS yapısını bozmadan yalnızca `script.js` içinde `mesafeKm`, `tarihEkleGun` ve `baslangicTarihi` eksiklerini tamamlayarak Leaflet haritasının boş kalma sorununu çöz."
+
+## 7. Durak Çıkarma ve Canlı KPI / Harita Senkronizasyonu
+- **İlk İstem (Ekleme):** "Rota kartlarına durak çıkarma (`mekanCikar` / `cikarilanIds`) özelliği ekle; bir durak silindiğinde o günün toplam saati, KPI kutuları (durak, süre, bütçe) ve Leaflet harita pinleri anında güncellensin."
+
+## 8. Çok Dilli Bütçe Kademeleri (`Ücretsiz / Az / Orta / Yüksek / Sınırsız`)
+- **İlk İstem (Ekleme):** "`index.html` ve `style.css` dosyalarına dokunmadan `script.js` içindeki bütçe seçimine Türkçe ve İngilizce destekli Ücretsiz, Az, Orta, Yüksek ve Sınırsız seçeneklerini ekle; `filtreleMekanlar` içindeki ücret sınırlarını buna göre güncelle."
+
+## 9. Günlük Kartlar Arası Toplu Taşıma ve Aktarma Bilgisi
+- **İlk İstem (Ekleme):** "Toplu taşıma seçildiğinde haritayı kalabalıklaştırmadan 1. gün, 2. gün rota kartlarının arasına tıklanabilir ulaşım simgesi ekle; açılan kutuda otobüs/metro/aktarma detayını ve Google Maps toplu taşıma bağlantısını göster."
 ---
 
 ## İterasyonlar, Denemeler ve Geri Alınan Düzenlemeler
